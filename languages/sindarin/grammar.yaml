@@ -1,0 +1,161 @@
+# Sindarin Grammar Rules — Montague Grammar with CCG Combinators
+#
+# Sindarin is the Grey-elven language of Tolkien's legendarium. Vocabulary
+# comes from Eldamo (see generate.py and README.md).
+#
+# Type inventory (Montague Grammar):
+#   e     = entity
+#   t     = truth value (sentence/proposition)
+#   A → B = function from A to B
+#
+# Sindarin-specific notes:
+#   - One article, "i" (the); it precedes the noun
+#   - Adjectives FOLLOW the noun they modify (galadh brand, "lofty tree")
+#   - Default order SVO; no copula or modal slots (Sindarin usually omits "to be")
+#   - Payload words are written in their radical (unmutated) form, so decoding
+#     is the plain filter-against-the-wordlist every other language uses
+#
+# CCG combinators used:
+#   B f g x   = f(g(x))      — forward composition
+#   T x f     = f(x)         — type raising
+
+grammar:
+  name: "Sindarin Grammar"
+  codec: bitpack
+  default_wordlist: default
+
+  types:
+    - name: "N"
+      lambda_type: "e -> t"
+
+    - name: "V"
+      lambda_type: "e -> (e -> t)"
+
+    - name: "Adj"
+      lambda_type: "e -> e"
+
+    - name: "Adv"
+      lambda_type: "(e -> t) -> (e -> t)"
+
+    - name: "Det"
+      lambda_type: "(e -> t) -> (e -> t)"
+
+    - name: "Prep"
+      lambda_type: "e -> (e -> t)"
+
+    - name: "Conj"
+      lambda_type: "t -> (t -> t)"
+
+    - name: "Dot"
+      lambda_type: "t"
+
+    - name: "Pron"
+      lambda_type: "e"
+
+  # Base rules (body dialect)
+  rules:
+    sentence:
+      # S = NP VP Dot
+      lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+      cfg_productions:
+        - production: "NP VP Dot"
+          weight: 0.80
+          lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+        - production: "NP V NP Adv Dot"
+          weight: 0.10
+          # adverb follows the verb phrase
+          lambda: "λnp:(e->t). λv:(e->(e->t)). λadv:((e->t)->(e->t)). adv(v(np))"
+        - production: "NP VP Conj NP VP Dot"
+          weight: 0.10
+          lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+
+    noun_phrase:
+      # NP : e → t. Adjectives follow the noun.
+      lambda: "λn:(e->t). n"
+      cfg_productions:
+        - production: "N"
+          weight: 0.45
+          lambda: "λn:(e->t). n"
+        - production: "Det N"
+          weight: 0.30
+          lambda: "λn:(e->t). λdet:((e->t)->(e->t)). det(n)"
+        - production: "N Adj"
+          weight: 0.15
+          lambda: "λn:(e->t). λadj:(e->e). adj(n)"
+        - production: "Det N Adj"
+          weight: 0.10
+          lambda: "λn:(e->t). λadj:(e->e). λdet:((e->t)->(e->t)). det(adj(n))"
+
+    verb_phrase:
+      lambda: "λv:(e->(e->t)). v"
+      cfg_productions:
+        - production: "V NP"
+          weight: 0.50
+          lambda: "λnp:(e->t). λv:(e->(e->t)). v(np)"
+        - production: "V NP PP"
+          weight: 0.25
+          lambda: "λnp:(e->t). λv:(e->(e->t)). v(np)"
+        - production: "V PP"
+          weight: 0.15
+          lambda: "λpp:(e->(e->t)). λv:(e->(e->t)). v"
+        - production: "V Adv"
+          weight: 0.10
+          lambda: "λv:(e->(e->t)). λadv:((e->t)->(e->t)). adv(v)"
+
+    prepositional_phrase:
+      lambda: "λprep:(e->(e->t)). prep"
+      cfg_productions:
+        - production: "Prep NP"
+          weight: 1.0
+          lambda: "λnp:(e->t). λprep:(e->(e->t)). prep(np)"
+
+  dialects:
+    prose:
+      # Longer sentences with prepositional chains and a pronoun subject.
+      payload_wordlist: "default"
+      cover_wordlist: "default"
+      rules:
+        sentence:
+          lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+          cfg_productions:
+            - production: "NP VP Dot"
+              weight: 0.30
+              lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+            - production: "NP VP PP Dot"
+              weight: 0.30
+              lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+            - production: "NP VP Conj NP VP Dot"
+              weight: 0.20
+              lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+            - production: "Pron VP PP Dot"
+              weight: 0.20
+              lambda: "λpron:e. λvp:((e->t)->t). vp(pron)"
+
+    # BIP39 transcode: re-express a BIP39 seed as Sindarin prose.
+    bip39:
+      codec: base_n
+      payload_wordlist: "default"
+      cover_wordlist: "default"
+
+    payload_only:
+      payload_wordlist: "default"
+      cover_wordlist: "default"
+      rules:
+        sentence:
+          lambda: "λn:(e->t). n"
+          cfg_productions:
+            - production: "N Dot"
+              weight: 0.3
+              lambda: "λn:(e->t). n"
+            - production: "N N Dot"
+              weight: 0.2
+              lambda: "λn:(e->t). n"
+            - production: "N N N Dot"
+              weight: 0.2
+              lambda: "λn:(e->t). n"
+            - production: "V N Dot"
+              weight: 0.15
+              lambda: "λn:(e->t). λv:(e->(e->t)). v(n)"
+            - production: "N Adj Dot"
+              weight: 0.15
+              lambda: "λn:(e->t). λadj:(e->e). adj(n)"
