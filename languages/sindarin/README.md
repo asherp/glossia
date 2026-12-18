@@ -27,11 +27,23 @@ reconstructions are needed for an 11-bit list with room left for cover words.
 
 | File | Purpose |
 |------|---------|
-| `payload.yaml` | 2,048 payload words with POS tags, alphabetical, append-only |
+| `payload.yaml` | 2,048 payload words with POS tags and accented `spelling:`, alphabetical, append-only |
 | `wordlist.txt` | The same words, one per line |
 | `cover.yaml`   | Function words and leftover content words, disjoint from the payload |
 | `grammar.yaml` | Montague grammar with `body`, `prose`, `bip39` and `payload_only` dialects |
 | `generate.py`  | Regenerates the three data files from Eldamo |
+
+## Accents
+
+Each word's key is plain ASCII (`tal`), so the list is typeable and its
+identity never depends on a keyboard. Where Eldamo spells a word with accents,
+the entry carries `spelling: tâl`, and the `sindarin` morphology pass
+(`src/generator/agreement.rs`) writes that spelling into prose. Decoding folds
+accents away again (`codec::payload_form`), so accented, plain and decomposed
+(NFD) text all decode. Folding only happens when a token is not a payload word
+as written, and `tests/sindarin.rs` checks that no word in any shipped list
+folds onto a different payload word, so Czech and German accented words are
+unaffected.
 
 ## Mutation
 

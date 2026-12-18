@@ -104,12 +104,14 @@ cum:
   N: 1.00
 dad:
   N: 1.00
+  spelling: dâd
 dagrassaeb:
   Adj: 1.00
 dagrassaeg:
   N: 1.00
 duvechuior:
   N: 1.00
+  spelling: dúvechuior
 farthannen:
   Adj: 1.00
 fass:
@@ -203,6 +205,7 @@ rib:
   V: 0.50
 ridhathren:
   Adj: 1.00
+  spelling: rídhathren
 rind:
   N: 1.00
 sing:
@@ -289,6 +292,7 @@ thaes:
   N: 1.00
 thaf:
   N: 1.00
+  spelling: thâf
 thagel:
   Adj: 1.00
 thalas:
@@ -357,18 +361,23 @@ thrimp:
   N: 1.00
 thug:
   N: 1.00
+  spelling: thûg
 thuis:
   N: 1.00
 thuna:
   V: 1.00
+  spelling: thúna
 thunas:
   N: 1.00
+  spelling: thúnas
 tib:
   V: 1.00
 tif:
   N: 1.00
+  spelling: tîf
 til:
   N: 1.00
+  spelling: tîl
 tingen:
   Adj: 1.00
 tiniath:
@@ -383,6 +392,7 @@ tiphin:
   N: 1.00
 tirad:
   N: 1.00
+  spelling: tírad
 tisg:
   Adj: 1.00
 tisga:
@@ -395,6 +405,7 @@ toch:
   N: 1.00
 todhi:
   N: 1.00
+  spelling: tódhi
 tolcha:
   V: 1.00
 toled:
@@ -423,8 +434,10 @@ tudheg:
   N: 1.00
 tugom:
   Adj: 1.00
+  spelling: túgom
 tugomui:
   Adj: 1.00
+  spelling: túgomui
 tuig:
   N: 1.00
 tuila:
@@ -435,6 +448,7 @@ tuilu:
   V: 1.00
 tuliel:
   Adj: 1.00
+  spelling: túliel
 tump:
   N: 1.00
 tunc:
@@ -443,18 +457,23 @@ tund:
   N: 1.00
 tyg:
   N: 1.00
+  spelling: tŷg
 uben:
   N: 1.00
+  spelling: úben
 ugethiol:
   Adj: 1.00
+  spelling: úgethiol
 uil:
   V: 1.00
 uitha:
   V: 1.00
 ulam:
   Adj: 1.00
+  spelling: úlam
 ulren:
   Adj: 1.00
+  spelling: úlren
 ulunn:
   N: 1.00
 ummas:
@@ -469,10 +488,12 @@ urun:
   N: 1.00
 uthului:
   Adj: 1.00
+  spelling: úthúlui
 uthwen:
   N: 1.00
 uvae:
   N: 1.00
+  spelling: úvae
 uwedhen:
   Adj: 1.00
 uwedhron:
@@ -495,6 +516,7 @@ whiel:
   N: 1.00
 whin:
   N: 1.00
+  spelling: whîn
 whind:
   N: 1.00
 whinia:

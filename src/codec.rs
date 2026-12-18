@@ -211,7 +211,41 @@ pub fn payload_form<F: Fn(&str) -> bool>(token: &str, is_payload: &F) -> Option<
             }
         }
     }
+    // Sindarin prose shows accented spellings (tâl) of ASCII payload keys
+    // (tal). Only reached when the token as written is not a payload word, so
+    // a list that stores accented words itself (Czech, German) still matches
+    // exactly first; `tests/sindarin.rs` pins that no shipped word folds onto
+    // a different payload word of its own list.
+    if let Some(plain) = fold_accents(token) {
+        if is_payload(&plain) {
+            return Some(plain);
+        }
+    }
     None
+}
+
+/// Remove acute, grave, circumflex and diaeresis marks from Latin vowels and
+/// y, the accents Sindarin spelling uses (â ê î ô û ŷ, á é í ó ú ý, ë).
+/// Returns `None` when the token has none, so callers can skip a second
+/// lookup. Other letters (Czech č, German ß, Hangul) are left alone.
+pub fn fold_accents(token: &str) -> Option<String> {
+    fn base(c: char) -> Option<char> {
+        Some(match c {
+            'á' | 'à' | 'â' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ý' | 'ỳ' | 'ŷ' | 'ÿ' => 'y',
+            _ => return None,
+        })
+    }
+    // The same four marks as combining characters, for decomposed (NFD) input.
+    let combining = |c: char| matches!(c, '\u{0300}' | '\u{0301}' | '\u{0302}' | '\u{0308}');
+    if !token.chars().any(|c| base(c).is_some() || combining(c)) {
+        return None;
+    }
+    Some(token.chars().filter(|&c| !combining(c)).map(|c| base(c).unwrap_or(c)).collect())
 }
 
 /// Harvest payload words from received text: split on whitespace, normalize each

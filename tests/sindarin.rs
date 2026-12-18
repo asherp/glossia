@@ -111,3 +111,97 @@ fn canonical_round_trip() {
         assert_eq!(d.payload, payload, "{text}");
     }
 }
+
+/// Strip the accents Sindarin uses, as a keyboard without them would type.
+fn plain(s: &str) -> String {
+    s.chars().map(|c| glossia::codec::fold_accents(&c.to_string()).map_or(c, |f| f.chars().next().unwrap())).collect()
+}
+
+/// Decompose the accented vowels into base letter + combining mark (NFD).
+fn decompose(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        let mark = match c {
+            'â' | 'ê' | 'î' | 'ô' | 'û' | 'ŷ' => Some('\u{0302}'),
+            'á' | 'é' | 'í' | 'ó' | 'ú' | 'ý' => Some('\u{0301}'),
+            'ë' => Some('\u{0308}'),
+            _ => None,
+        };
+        match mark {
+            Some(m) => {
+                out.push(plain(&c.to_string()).chars().next().unwrap());
+                out.push(m);
+            }
+            None => out.push(c),
+        }
+    }
+    out
+}
+
+#[test]
+fn every_spelling_folds_to_its_key() {
+    for src in [PAYLOAD_YAML, COVER_YAML] {
+        let doc: serde_yaml::Mapping = serde_yaml::from_str(src).unwrap();
+        for (k, v) in doc {
+            let key = k.as_str().unwrap();
+            if let Some(s) = v.get("spelling").and_then(|s| s.as_str()) {
+                assert_ne!(s, key, "{key}: spelling repeats the key");
+                assert_eq!(plain(s), key, "{key}: spelling {s:?} must fold to the key");
+            }
+        }
+    }
+}
+
+#[test]
+fn prose_shows_accents_and_decodes_with_or_without_them() {
+    let input = "Mae govannen, mellon. Elen síla lúmenn' omentielvo.";
+    let mut saw_accent = false;
+    for seed in [0u64, 1, 2, 3, 7, 42] {
+        let (text, _, _, _) = encode_into_language(
+            input, "sindarin", "default", "body", None, seed, false, None, None, None, None,
+        )
+        .unwrap();
+        saw_accent |= plain(&text) != text;
+        for variant in [text.clone(), plain(&text), decompose(&text)] {
+            let decoded = decode_from_language(&variant, "sindarin", "default", false)
+                .unwrap_or_else(|e| panic!("{seed}: {e}\n{variant}"));
+            assert_eq!(decoded, input, "{seed}: {variant}");
+        }
+    }
+    assert!(saw_accent, "no rendering showed an accented spelling");
+
+    let payload = b"Elen sila lumenn' omentielvo";
+    let text = canonical_encode(payload, "sindarin", "default").unwrap();
+    for variant in [text.clone(), plain(&text), decompose(&text)] {
+        let d = canonical_decode(&variant, "sindarin", "default").unwrap();
+        assert_eq!(d.payload, payload, "{variant}");
+    }
+}
+
+#[test]
+fn accent_folding_never_turns_one_shipped_word_into_another() {
+    // Decoding folds accents only when a token is not a payload word as
+    // written. That is safe for every list as long as no word that carries
+    // accents folds onto a *different* payload word of its own list, which is
+    // what this checks for each shipped Latin-script language.
+    for (lang, payload, cover) in [
+        ("czech", include_str!("../languages/czech/payload.yaml"), include_str!("../languages/czech/cover.yaml")),
+        ("german", include_str!("../languages/german/payload.yaml"), include_str!("../languages/german/cover.yaml")),
+        ("latin", include_str!("../languages/latin/payload.yaml"), include_str!("../languages/latin/cover.yaml")),
+        ("english", include_str!("../languages/english/payload_bip39.yaml"), include_str!("../languages/english/cover.yaml")),
+        ("sindarin", PAYLOAD_YAML, COVER_YAML),
+    ] {
+        // Some lists have keys YAML reads as numbers or booleans; those carry
+        // no accents, so only string keys matter here.
+        let keys = |src: &str| -> Vec<String> {
+            let doc: serde_yaml::Mapping = serde_yaml::from_str(src).expect("yaml parses");
+            doc.keys().filter_map(|k| k.as_str().map(str::to_string)).collect()
+        };
+        let p: HashSet<String> = keys(payload).into_iter().collect();
+        for w in p.iter().chain(keys(cover).iter()) {
+            if let Some(f) = glossia::codec::fold_accents(w) {
+                assert!(!p.contains(&f), "{lang}: {w:?} folds onto payload word {f:?}");
+            }
+        }
+    }
+}

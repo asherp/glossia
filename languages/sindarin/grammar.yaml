@@ -23,6 +23,9 @@ grammar:
   name: "Sindarin Grammar"
   codec: bitpack
   default_wordlist: default
+  # Shows accented spellings (tâl) of the ASCII payload keys (tal);
+  # decoding folds the accents away (src/generator/agreement.rs).
+  morphology: sindarin
 
   types:
     - name: "N"

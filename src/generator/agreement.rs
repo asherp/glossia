@@ -109,12 +109,15 @@ fn capitalize_first(word: &str) -> String {
 enum Morph {
     German,
     Korean,
+    Sindarin,
 }
 
 /// Context needed to apply a language's agreement to one sentence.
 pub struct Agreement {
     morph: Morph,
     genders: Arc<HashMap<String, char>>,
+    /// ASCII key -> accented spelling (Sindarin), from `spelling:` entries.
+    spellings: Arc<HashMap<String, String>>,
     capitalize_nouns: bool,
 }
 
@@ -173,6 +176,22 @@ impl Agreement {
                 Vec::new()
             }
             Morph::Korean => apply_korean(slots, words),
+            Morph::Sindarin => {
+                self.apply_spellings(words);
+                Vec::new()
+            }
+        }
+    }
+
+    /// Show each word in its accented spelling. Decoding folds the accents
+    /// away again (`codec::payload_form`), so identity is unchanged.
+    fn apply_spellings(&self, words: &mut [String]) {
+        for w in words.iter_mut() {
+            if let Some(s) = self.spellings.get(w.as_str()) {
+                *w = s.clone();
+            } else if let Some(s) = self.spellings.get(&w.to_lowercase()) {
+                *w = capitalize_first(s);
+            }
         }
     }
 
@@ -267,16 +286,52 @@ pub fn for_morphology(morphology: &str, language: &str) -> Option<Agreement> {
     match morphology {
         "german" => Some(Agreement {
             morph: Morph::German,
+            spellings: Arc::new(HashMap::new()),
             genders: load_noun_genders(language),
             capitalize_nouns: true,
         }),
         "korean" => Some(Agreement {
             morph: Morph::Korean,
+            spellings: Arc::new(HashMap::new()),
             genders: Arc::new(HashMap::new()),
+            capitalize_nouns: false,
+        }),
+        "sindarin" => Some(Agreement {
+            morph: Morph::Sindarin,
+            genders: Arc::new(HashMap::new()),
+            spellings: load_spellings(language),
             capitalize_nouns: false,
         }),
         _ => None,
     }
+}
+
+/// Load a `key -> spelling` map from `spelling:` annotations in a language's
+/// payload.yaml and cover.yaml. Cached per language.
+fn load_spellings(language: &str) -> Arc<HashMap<String, String>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<HashMap<String, String>>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(s) = cache.lock().unwrap().get(language) {
+        return s.clone();
+    }
+    let mut map = HashMap::new();
+    for file in ["payload.yaml", "cover.yaml"] {
+        let Some(content) = read_language_yaml(language, file) else { continue };
+        let Ok(doc) = serde_yaml::from_str::<serde_yaml::Value>(&content) else { continue };
+        let Some(mapping) = doc.as_mapping() else { continue };
+        for (key, value) in mapping {
+            let spelling = value
+                .as_mapping()
+                .and_then(|e| e.get(serde_yaml::Value::from("spelling")))
+                .and_then(|v| v.as_str());
+            if let (Some(word), Some(s)) = (key.as_str(), spelling) {
+                map.insert(word.to_string(), s.to_string());
+            }
+        }
+    }
+    let arc = Arc::new(map);
+    cache.lock().unwrap().insert(language.to_string(), arc.clone());
+    arc
 }
 
 /// Load a `word -> gender` map for a language by scanning its payload.yaml and
@@ -349,6 +404,7 @@ mod tests {
         Agreement {
             morph: Morph::German,
             genders: Arc::new(pairs.iter().map(|(w, g)| (w.to_string(), *g)).collect()),
+            spellings: Arc::new(HashMap::new()),
             capitalize_nouns: true,
         }
     }
