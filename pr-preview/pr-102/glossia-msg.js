@@ -200,7 +200,15 @@ export function payloadForm(token, set) {
       if (set.has(stem)) return stem;
     }
   }
+  // Sindarin prose shows accented spellings (tâl) of ASCII payload keys (tal).
+  // Mirrors codec::fold_accents: acute, grave, circumflex and diaeresis only.
+  const plain = foldAccents(t);
+  if (plain !== t && set.has(plain)) return plain;
   return '';
+}
+
+function foldAccents(t) {
+  return t.normalize('NFD').replace(/[\u0300\u0301\u0302\u0308]/g, '').normalize('NFC');
 }
 
 // Slim a body's prose down to just its payload words, in order — dropping the

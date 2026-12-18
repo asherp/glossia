@@ -213,8 +213,11 @@ glossia --random 12 --language korean --wordlist bip39 --seed 0
 <h3 id="sindarin"><a class="header" href="#sindarin">Sindarin</a></h3>
 <p>Sindarin, the Grey-elven language of Tolkien's legendarium, draws its 2,048
 payload words (11 bits each) from <a href="https://eldamo.org/">Eldamo</a>, Paul Strack's
-Elvish lexicon (CC BY 4.0). Words are nouns, verbs, adjectives and adverbs,
-spelled in plain ASCII (dôl is written dol). About half are attested in
+Elvish lexicon (CC BY 4.0). Words are nouns, verbs, adjectives and adverbs.
+Each word's key is plain ASCII (tal), and prose shows its accented spelling
+(tâl). Decoding folds acute, grave, circumflex and diaeresis marks away when a
+token isn't a payload word as written, so text typed with or without accents,
+or pasted in decomposed form, decodes the same. About half are attested in
 Tolkien's writing and half are Neo-Sindarin reconstructions, because attested
 Sindarin alone has only about 1,100 usable lemmas: enough for a 1,024-word list
 but not enough left over to fill sentences.</p>
