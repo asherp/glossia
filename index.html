@@ -17,7 +17,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Glossia">
-<meta name="glossia-build" content="08a9bde">
+<meta name="glossia-build" content="5ba2d9a">
 <script>
   // Which build is this page? Two rounds of "the feature you shipped isn't
   // here" turned out to be a cache serving the previous deploy, so the answer
@@ -1418,7 +1418,8 @@ const SEED = 42n;               // fixed seed -> deterministic prose
 // 2^11 (2048-word) lists — same word count as the seed; English even shares the
 // BIP39 wordlist, so the seed words appear verbatim in the prose. Latin uses a
 // 2^15 list, so the same 12-word seed becomes ~9 Latin words; Korean's
-// default list is 2^14, so it becomes ~10 Korean words.
+// default list is 2^14, so it becomes ~10 Korean words. Sindarin is 2^11,
+// so the seed keeps its 12 words.
 //   source    : prose endpoint  — bip39-dialect prose in this language
 //   rawTarget : bare endpoint   — bare payload words in this language
 const LANGS = [
@@ -1427,6 +1428,7 @@ const LANGS = [
   { id: 'czech',   label: 'Czech',   source: 'czech/default/bip39', rawTarget: 'czech/default/raw' },
   { id: 'german',  label: 'German',  source: 'german/default/bip39', rawTarget: 'german/default/raw' },
   { id: 'korean',  label: 'Korean',  source: 'korean/default/bip39', rawTarget: 'korean/default/raw' },
+  { id: 'sindarin', label: 'Sindarin', source: 'sindarin/default/bip39', rawTarget: 'sindarin/default/raw' },
 ];
 
 function langById(id) { return LANGS.find(l => l.id === id) || LANGS[0]; }
@@ -1506,6 +1508,7 @@ const AK_LANGS = [
   { id: 'latin',   label: 'Latin',   source: 'latin/default/body' },
   { id: 'czech',   label: 'Czech',   source: 'czech/default/body' },
   { id: 'korean',  label: 'Korean',  source: 'korean/default/body' },
+  { id: 'sindarin', label: 'Sindarin', source: 'sindarin/default/body' },
 ];
 const AK_FORMATS = [
   { id: 'ascii7', label: 'ASCII',  word: 'ascii7' },
@@ -1715,6 +1718,7 @@ const ENC_LANGS = [
   { id: 'latin',   label: 'Latin',   language: 'latin',   wordlist: 'default', dialect: 'body' },
   { id: 'czech',   label: 'Czech',   language: 'czech',   wordlist: 'default', dialect: 'body' },
   { id: 'korean',  label: 'Korean',  language: 'korean',  wordlist: 'default', dialect: 'body' },
+  { id: 'sindarin', label: 'Sindarin', language: 'sindarin', wordlist: 'default', dialect: 'body' },
 ];
 function encLangById(id) { return ENC_LANGS.find(l => l.id === id) || ENC_LANGS[0]; }
 

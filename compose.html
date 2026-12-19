@@ -431,6 +431,7 @@ body[data-hl="on"] .preview[data-style="terminal"]    .pv-prose .pw { font-weigh
             <option value="czech">Čeština</option>
             <option value="german">Deutsch</option>
             <option value="korean">한국어</option>
+            <option value="sindarin">Sindarin</option>
           </select>
 
           <div class="check-row">
@@ -723,7 +724,7 @@ const LANG_BY_BCP47 = { en: 'english', de: 'german', cs: 'czech', la: 'latin', k
 const baseLang = $('c-lang').value;
 
 // A demo message in the spirit of each language; English falls back to the rest.
-const DEFAULT_MSG = { english: 'Free Samourai', german: 'Die Gedanken sind frei', czech: 'Soukromí není zločin.', latin: 'Veritas in numeris', korean: '사생활은 범죄가 아니다.' };
+const DEFAULT_MSG = { english: 'Free Samourai', german: 'Die Gedanken sind frei', czech: 'Soukromí není zločin.', latin: 'Veritas in numeris', korean: '사생활은 범죄가 아니다.', sindarin: 'Mae govannen, mellon.' };
 const defaultMsgFor = (lang) => DEFAULT_MSG[lang] || DEFAULT_MSG.english;
 const isDefaultMsg = (s) => Object.values(DEFAULT_MSG).includes(s.trim());
 $('c-msg').value = defaultMsgFor($('c-lang').value);   // seed to match the picked language
