@@ -11,7 +11,10 @@
 # Sindarin-specific notes:
 #   - One article, "i" (the); it precedes the noun
 #   - Adjectives FOLLOW the noun they modify (galadh brand, "lofty tree")
-#   - Default order SVO; no copula or modal slots (Sindarin usually omits "to be")
+#   - Default order SVO; no copula or modal slots. Sindarin has no present-tense
+#     "to be": a predicate adjective stands beside its subject (NP Adj Dot)
+#   - Cover verbs are A-stems only (linna- "sings"), whose bare stem is a finite
+#     3rd-person present; see generate.py
 #   - Payload words are written in their radical (unmutated) form, so decoding
 #     is the plain filter-against-the-wordlist every other language uses
 #
@@ -62,8 +65,14 @@ grammar:
       lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
       cfg_productions:
         - production: "NP VP Dot"
-          weight: 0.80
+          weight: 0.65
           lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
+        - production: "NP Adj Dot"
+          weight: 0.15
+          # Nominal sentence: Sindarin has no present-tense "to be", so a
+          # subject and its predicate adjective stand side by side
+          # (i galadh brand, "the tree is lofty").
+          lambda: "λnp:(e->t). λadj:(e->e). adj(np)"
         - production: "NP V NP Adv Dot"
           weight: 0.10
           # adverb follows the verb phrase
@@ -131,8 +140,12 @@ grammar:
               weight: 0.20
               lambda: "λnp:(e->t). λvp:((e->t)->t). vp(np)"
             - production: "Pron VP PP Dot"
-              weight: 0.20
+              weight: 0.10
               lambda: "λpron:e. λvp:((e->t)->t). vp(pron)"
+            - production: "NP Adj PP Dot"
+              weight: 0.10
+              # nominal sentence with a place: "the tree (is) lofty in the forest"
+              lambda: "λnp:(e->t). λadj:(e->e). adj(np)"
 
     # BIP39 transcode: re-express a BIP39 seed as Sindarin prose.
     bip39:

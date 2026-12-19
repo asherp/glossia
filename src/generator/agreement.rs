@@ -187,11 +187,21 @@ impl Agreement {
     /// away again (`codec::payload_form`), so identity is unchanged.
     fn apply_spellings(&self, words: &mut [String]) {
         for w in words.iter_mut() {
-            if let Some(s) = self.spellings.get(w.as_str()) {
-                *w = s.clone();
-            } else if let Some(s) = self.spellings.get(&w.to_lowercase()) {
-                *w = capitalize_first(s);
+            // A token can carry the sentence's final punctuation ("dad.").
+            let start = w.find(|c: char| c.is_alphanumeric()).unwrap_or(w.len());
+            let end = w.rfind(|c: char| c.is_alphanumeric()).map_or(start, |i| i + w[i..].chars().next().unwrap().len_utf8());
+            if start >= end {
+                continue;
             }
+            let core = &w[start..end];
+            let spelled = if let Some(s) = self.spellings.get(core) {
+                s.clone()
+            } else if let Some(s) = self.spellings.get(&core.to_lowercase()) {
+                capitalize_first(s)
+            } else {
+                continue;
+            };
+            *w = format!("{}{}{}", &w[..start], spelled, &w[end..]);
         }
     }
 

@@ -31,7 +31,7 @@ Selection, in order:
    Neo-Sindarin, words not in any other Glossia payload list first (so
    language detection is not confused), then 3 to 9 letters, then
    alphabetical. Survivors beyond 2048 with at least three letters become
-   content cover words.
+   content cover words; a cover verb must be an A-stem (see below).
 
 The payload is stored in alphabetical order. It is APPEND-ONLY once shipped:
 regenerating must not reorder or drop entries.
@@ -65,6 +65,19 @@ FUNCTION = {
     "Conj": ["a", "egor", "ach", "ae", "ir", "lo", "io"],  # and, or, but, if, when, while, when
     "Pron": ["ni", "le", "e", "ti", "me", "ci", "de", "is", "pen", "sen", "taw"],
 }
+
+
+# Leftover lemmas kept out of cover. Glossia fills a cover slot with the
+# shortest word available, so the three-letter words of each part of speech
+# appear in nearly every sentence; these would read oddly that often:
+# verbs that are rarely what a sentence means (ora "heat up", olla "ooze"),
+# body words (cum, com, tyg, tith, puch), noun/verb homographs (rib),
+# negatives that read as "is not" (unt "nothing"), the interrogative mas
+# "where", and obscure nouns (uru, yll, tif, til, lui, toch). The lone
+# remaining three-letter verb and nouns (ola, ast, dad) are skipped too, so
+# each slot rotates among several four-letter words instead of repeating one.
+COVER_SKIP = {"ora", "olla", "cum", "com", "tyg", "tith", "puch", "rib", "unt",
+              "mas", "uru", "yll", "tif", "til", "lui", "toch", "ola", "ast", "dad"}
 
 
 def fold(s):
@@ -156,6 +169,21 @@ def main(xml_path):
     payload = sorted(rank[:PAYLOAD_SIZE])
     # One- and two-letter leftovers (y, of, em) read as noise, not words.
     cover_content = sorted(w for w in rank[PAYLOAD_SIZE:] if len(w) >= 3)
+    # A cover verb fills the slot English gives "is"/"runs", so it must read
+    # as a finished verb. Only A-stems (linna-, ola-) do: their bare stem is
+    # also the 3rd-person present (linna "sings"). An I-stem shown bare
+    # (uil- "rain", rib- "flow") is no finite form, and often spells a noun
+    # too (uil "seaweed", rib "stripe"), so it reads as a stray noun.
+    cover_pos = {}
+    for w in cover_content:
+        if w in COVER_SKIP:
+            continue
+        pos = set(lemmas[w]["pos"])
+        if "V" in pos and not w.endswith("a"):
+            pos.discard("V")
+        if pos:
+            cover_pos[w] = pos
+    cover_content = sorted(cover_pos)
 
     def spelling(word):
         sp = lemmas[word]["spellings"]
@@ -191,11 +219,11 @@ def main(xml_path):
             for w in ws:
                 f.write(f"{w}:\n  {pos}: 1.0\n")
         for w in cover_content:
-            f.write("\n".join(pos_block(w, lemmas[w]["pos"])) + "\n")
+            f.write("\n".join(pos_block(w, cover_pos[w])) + "\n")
 
     from collections import Counter
     pc = Counter(p for w in payload for p in lemmas[w]["pos"])
-    cc = Counter(p for w in cover_content for p in lemmas[w]["pos"])
+    cc = Counter(p for w in cover_content for p in cover_pos[w])
     print(f"lemmas {len(lemmas)}, mutation-safe {len(survivors)}, payload {len(payload)} "
           f"(attested {attested}, overlap with other languages "
           f"{sum(w in others for w in payload)}), cover content {len(cover_content)}")
