@@ -10,6 +10,7 @@ Glossia supports multiple languages. Each language provides its own wordlists, g
 | **Latin** | Custom (65,536 words), Harry Potter | Full YAML grammar with dialects | Fully implemented |
 | **Czech** | BIP39 (official, 2,048 words) | Full YAML grammar (body/subject/prose) | Fully implemented |
 | **Korean** | Corpus (16,384 words), BIP39 (official, 2,048 words) | Full YAML grammar (body/subject/prose), attached particles | Fully implemented |
+| **Sindarin** | Eldamo lexicon (2,048 words, attested + Neo-Sindarin) | YAML grammar (body/prose) | Experimental |
 | **Math/Primes** | Prime numbers (payload), composites (cover) | Arithmetic grammar | Experimental |
 | **Harry Potter** | HP spell vocabulary | Custom | Experimental |
 | **French** | BIP39 (text only) | Not yet | Planned |
@@ -36,6 +37,31 @@ glossia --random 12 --language korean --seed 0
 # Korean with the official BIP39 wordlist
 glossia --random 12 --language korean --wordlist bip39 --seed 0
 ```
+
+### Sindarin
+
+Sindarin, the Grey-elven language of Tolkien's legendarium, draws its 2,048
+payload words (11 bits each) from [Eldamo](https://eldamo.org/), Paul Strack's
+Elvish lexicon (CC BY 4.0). Words are nouns, verbs, adjectives and adverbs.
+Each word's key is plain ASCII (tal), and prose shows its accented spelling
+(tâl). Decoding folds acute, grave, circumflex and diaeresis marks away when a
+token isn't a payload word as written, so text typed with or without accents,
+or pasted in decomposed form, decodes the same. About half are attested in
+Tolkien's writing and half are Neo-Sindarin reconstructions, because attested
+Sindarin alone has only about 1,100 usable lemmas: enough for a 1,024-word list
+but not enough left over to fill sentences.
+
+```bash
+glossia --random 12 --language sindarin --seed 0
+```
+
+Sindarin changes a word's first consonant after the article and many
+prepositions (baran becomes varan). Payload words are always written
+unmutated, so decoding is the ordinary wordlist filter. The list was chosen so
+that every word's radical, soft-mutated and nasal-mutated forms are unique,
+which leaves room to add mutation later without changing the frozen list.
+`languages/sindarin/generate.py` rebuilds the files from Eldamo's XML, and
+`tests/sindarin.rs` pins these properties.
 
 ### Korean particles
 

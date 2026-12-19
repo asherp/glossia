@@ -97,7 +97,7 @@ pub fn normalize_token_for_bip39(s: &str) -> String {
     // it, so an ASCII-only test would strip them to nothing. The test stays
     // ASCII for every other script, so no other language's matching changes.
     t.trim()
-        .trim_matches(|c: char| !c.is_ascii_alphanumeric() && !is_hangul(c))
+        .trim_matches(|c: char| !c.is_ascii_alphanumeric() && !is_hangul(c) && !is_accented_vowel(c))
         .to_lowercase()
 }
 
@@ -105,6 +105,12 @@ pub fn normalize_token_for_bip39(s: &str) -> String {
 /// an attached Korean particle is detached (`codec::payload_form`).
 pub fn is_payload_token(clean: &str, payload_set: &std::collections::HashSet<String>) -> bool {
     crate::codec::payload_form(clean, &|w: &str| payload_set.contains(w)).is_some()
+}
+
+/// True for the accented vowels Sindarin spelling ends words with (nín, cí),
+/// which an ASCII-only trim would cut off. Matches `codec::fold_accents`.
+fn is_accented_vowel(c: char) -> bool {
+    crate::codec::fold_accents(c.encode_utf8(&mut [0u8; 4])).is_some()
 }
 
 /// True for Hangul syllables and jamo (precomposed, conjoining, compatibility).
