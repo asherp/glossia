@@ -78,8 +78,6 @@ amarthannen:
   Adj: 1.00
 amor:
   N: 1.00
-ast:
-  N: 1.00
 bach:
   N: 1.00
 ball:
@@ -96,15 +94,8 @@ cauda:
   V: 1.00
 celia:
   V: 1.00
-com:
-  Adj: 1.00
 crista:
   V: 1.00
-cum:
-  N: 1.00
-dad:
-  N: 1.00
-  spelling: dâd
 dagrassaeb:
   Adj: 1.00
 dagrassaeg:
@@ -116,8 +107,6 @@ farthannen:
   Adj: 1.00
 fass:
   N: 1.00
-fel:
-  V: 1.00
 galenathrod:
   N: 1.00
 gleinannen:
@@ -150,16 +139,12 @@ loch:
   N: 1.00
 long:
   Adj: 1.00
-lui:
-  N: 1.00
 mablanthos:
   N: 1.00
 maga:
   V: 1.00
 mann:
   N: 1.00
-mas:
-  Adv: 1.00
 mast:
   N: 1.00
 math:
@@ -170,27 +155,15 @@ media:
   V: 1.00
 mirwelthen:
   N: 1.00
-ola:
-  V: 1.00
-olla:
-  V: 1.00
-ora:
-  V: 1.00
 othestannen:
   Adj: 1.00
-path:
-  V: 1.00
 pech:
   N: 1.00
-per:
-  V: 1.00
 perna:
   V: 1.00
 pethgannas:
   N: 1.00
 pethlongannas:
-  N: 1.00
-puch:
   N: 1.00
 rachathren:
   Adj: 1.00
@@ -198,11 +171,6 @@ rand:
   N: 1.00
 rein:
   N: 1.00
-ren:
-  V: 1.00
-rib:
-  N: 0.50
-  V: 0.50
 ridhathren:
   Adj: 1.00
   spelling: rídhathren
@@ -301,8 +269,6 @@ thalieth:
   N: 1.00
 thalph:
   N: 1.00
-tharchol:
-  V: 1.00
 tharf:
   N: 1.00
 thasg:
@@ -317,8 +283,6 @@ theinweg:
   N: 1.00
 thennas:
   N: 1.00
-ther:
-  V: 1.00
 theres:
   N: 1.00
 theriol:
@@ -340,8 +304,6 @@ thirph:
 thisin:
   Adj: 1.00
 thista:
-  V: 1.00
-thiv:
   V: 1.00
 thivol:
   N: 1.00
@@ -370,14 +332,6 @@ thuna:
 thunas:
   N: 1.00
   spelling: thúnas
-tib:
-  V: 1.00
-tif:
-  N: 1.00
-  spelling: tîf
-til:
-  N: 1.00
-  spelling: tîl
 tingen:
   Adj: 1.00
 tiniath:
@@ -386,8 +340,6 @@ tinthiltha:
   V: 1.00
 tinthilthad:
   N: 1.00
-tiph:
-  V: 1.00
 tiphin:
   N: 1.00
 tirad:
@@ -397,12 +349,8 @@ tisg:
   Adj: 1.00
 tisga:
   V: 1.00
-tith:
-  N: 1.00
 tobla:
   V: 1.00
-toch:
-  N: 1.00
 todhi:
   N: 1.00
   spelling: tódhi
@@ -444,8 +392,6 @@ tuila:
   V: 1.00
 tuilas:
   N: 1.00
-tuilu:
-  V: 1.00
 tuliel:
   Adj: 1.00
   spelling: túliel
@@ -455,17 +401,12 @@ tunc:
   N: 1.00
 tund:
   N: 1.00
-tyg:
-  N: 1.00
-  spelling: tŷg
 uben:
   N: 1.00
   spelling: úben
 ugethiol:
   Adj: 1.00
   spelling: úgethiol
-uil:
-  V: 1.00
 uitha:
   V: 1.00
 ulam:
@@ -478,12 +419,8 @@ ulunn:
   N: 1.00
 ummas:
   N: 1.00
-unt:
-  N: 1.00
 urnui:
   Adj: 1.00
-uru:
-  N: 1.00
 urun:
   N: 1.00
 uthului:
@@ -498,8 +435,6 @@ uwedhen:
   Adj: 1.00
 uwedhron:
   N: 1.00
-whal:
-  V: 1.00
 whalath:
   N: 1.00
 whall:
@@ -527,8 +462,6 @@ whion:
   N: 1.00
 ylin:
   Adj: 1.00
-yll:
-  N: 1.00
 yllas:
   N: 1.00
 ylvon:

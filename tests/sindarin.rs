@@ -205,3 +205,35 @@ fn accent_folding_never_turns_one_shipped_word_into_another() {
         }
     }
 }
+
+#[test]
+fn cover_verbs_are_a_stems() {
+    // A cover verb stands where English has "is" or "runs", so it must be a
+    // finished 3rd-person present. Only A-stems are, as bare stems.
+    let doc: serde_yaml::Mapping = serde_yaml::from_str(COVER_YAML).unwrap();
+    for (k, v) in doc {
+        let w = k.as_str().unwrap();
+        if v.get("V").is_some() {
+            assert!(w.ends_with('a'), "cover verb {w:?} is not an A-stem");
+        }
+    }
+}
+
+#[test]
+fn capitalized_accented_words_decode() {
+    // A sentence-initial accented word (Órui) must survive token cleanup in
+    // both the decoder and the encoder's own payload check.
+    let mut seen = false;
+    for seed in 0u64..40 {
+        let (text, _, _, _) = encode_into_language(
+            "Mae govannen, mellon.", "sindarin", "default", "body", None, seed, false, None, None, None, None,
+        )
+        .unwrap();
+        seen |= text.split_whitespace().any(|t| {
+            let c = t.chars().next().unwrap();
+            c.is_uppercase() && glossia::codec::fold_accents(&c.to_lowercase().to_string()).is_some()
+        });
+        assert_eq!(decode_from_language(&text, "sindarin", "default", false).unwrap(), "Mae govannen, mellon.");
+    }
+    assert!(seen, "no rendering started a sentence with an accented letter");
+}

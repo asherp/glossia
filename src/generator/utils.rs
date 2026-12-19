@@ -110,7 +110,8 @@ pub fn is_payload_token(clean: &str, payload_set: &std::collections::HashSet<Str
 /// True for the accented vowels Sindarin spelling ends words with (nín, cí),
 /// which an ASCII-only trim would cut off. Matches `codec::fold_accents`.
 fn is_accented_vowel(c: char) -> bool {
-    crate::codec::fold_accents(c.encode_utf8(&mut [0u8; 4])).is_some()
+    // Sentence-initial words are capitalized (Órui), so test the lowercase.
+    c.to_lowercase().any(|l| crate::codec::fold_accents(l.encode_utf8(&mut [0u8; 4])).is_some())
 }
 
 /// True for Hangul syllables and jamo (precomposed, conjoining, compatibility).
