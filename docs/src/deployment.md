@@ -7,9 +7,46 @@ WASM web app to GitHub Pages.
 
 | Workflow | File | Trigger | Purpose |
 |----------|------|---------|---------|
-| CI | `.github/workflows/ci.yml` | every PR, push to `master` | `cargo build` + `cargo test` |
+| CI | `.github/workflows/ci.yml` | every PR, push to `dev` or `master` | `cargo build` + `cargo test` |
 | Deploy Web App | `.github/workflows/deploy-web.yml` | push to `master` (web/src/Cargo/languages paths) + manual | Build WASM, deploy production site |
 | PR Preview | `.github/workflows/pr-preview.yml` | PR opened/updated/reopened/closed | Build WASM, deploy a per-PR preview |
+| Publish | `.github/workflows/publish.yml` | push to `master`, `v*` tag, manual | Release a new version: crates, tag, release page, binaries |
+
+## Branches and releases
+
+Day-to-day pull requests target **`dev`**, the default branch. **`master`**
+holds released code: it only moves when a release is merged, so the
+production site, which deploys from `master`, always matches the latest
+release.
+
+A release needs no computer: two merges, both doable from the GitHub app.
+
+1. Merge a *Release prep for vX.Y.Z* pull request into `dev`. It bumps
+   `version` in the root `Cargo.toml` and in `glossia-cli/Cargo.toml` (and the
+   CLI's pin on `glossia`), `Cargo.lock`, and the `vX.Y.Z` install links in
+   `README.md` and `installation.md`.
+2. Open a pull request from `dev` into `master` and merge it with **Create a
+   merge commit**. A squash or rebase gives `master` commits that `dev` does
+   not have, and every later release PR would drag that drift along.
+
+The push to `master` starts **Publish**. Its first job reads the crate
+version: if the `vX.Y.Z` tag does not exist yet, the run tests the commit,
+publishes `glossia` then `glossia-cli`, creates the tag, writes the release
+page from the merged PR titles, and attaches prebuilt binaries. If the tag
+already exists, the push was not a release and the run ends there.
+
+The tag is created at the end rather than being the trigger, because a tag
+made with a workflow's own `GITHUB_TOKEN` does not start other workflows.
+Pushing a tag by hand still works and takes the same path. Every step is safe
+to repeat (a version already on crates.io is skipped, an existing tag or page
+is kept), so a failed release is fixed by **Re-run failed jobs** in the
+Actions tab.
+
+crates.io authentication uses the `CARGO_REGISTRY_TOKEN` repository secret.
+If it has expired, the publish step fails with a 403: replace the secret and
+re-run. Moving to [Trusted Publishing](https://crates.io/docs/trusted-publishing)
+later would remove the stored token; the steps are in the header of
+`publish.yml`.
 
 ## GitHub Pages source
 
