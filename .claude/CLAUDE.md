@@ -176,6 +176,13 @@ and all of it used to be reparsed on every call — `build_zone_generator` alone
 The uncached forms are kept for callers that need an owned, mutable value. Every
 cache builds its value *outside* the lock, so a parse panic cannot poison it.
 
+## Branches and releases
+
+Open pull requests against **`dev`** (the default branch). `master` holds released code and
+only moves when a release PR from `dev` is merged; that merge is the release (see
+`.github/workflows/publish.yml` and `docs/src/deployment.md`). A release-prep PR bumps the
+version in both crates and targets `dev`, never `master`.
+
 ## Documentation
 
 All project documentation lives in `docs/src/` (mdBook format). When creating or updating documentation, write to files in that directory and update `docs/src/SUMMARY.md` as needed.

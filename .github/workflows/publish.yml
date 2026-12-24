@@ -1,36 +1,47 @@
 name: Publish to crates.io
 
-# Publishes the glossia crates when you push a version tag, e.g.
+# Releases come from `master`. Day-to-day work merges into `dev` (the default
+# branch); a release is a pull request from `dev` into `master` that carries a
+# version bump. Merging it is the whole release -- nothing has to be typed at a
+# computer, so it can be done from the GitHub app on a phone:
 #
-#     git tag v0.1.1 && git push origin v0.1.1
+#   1. Merge a "Release prep for vX.Y.Z" PR into `dev` that bumps `version` in
+#      the root Cargo.toml and glossia-cli/Cargo.toml (plus the CLI's pin on
+#      glossia, Cargo.lock, and the install links in README.md and
+#      docs/src/installation.md).
+#   2. Open a PR from `dev` into `master` and merge it with "Create a merge
+#      commit" (a squash would give master a commit dev never sees, and every
+#      later release PR would carry the drift).
 #
-# The same push also creates the GitHub Release page for the tag, once both
-# crates are on crates.io, and attaches prebuilt `glossia` binaries to it --
-# see the last step of `publish` and the `binaries` job.
+# On every push to master, the `plan` job reads the crate version. If its
+# `vX.Y.Z` tag does not exist yet, this run releases that commit: tests, both
+# crates, then the tag, the release page, and prebuilt binaries. If the tag
+# already exists the push was not a release and the run stops there.
 #
-# The tag IS the version-bump signal: bump `version` in the root Cargo.toml
-# (and glossia-cli/Cargo.toml) first, commit, then tag with the matching
-# `vX.Y.Z`. crates.io permanently rejects re-publishing an existing version, so
-# publishing is deliberately tied to tags rather than every merge to master.
+# The tag is created by this workflow, after the crates are on crates.io, rather
+# than being what starts it. That is deliberate: a tag created with the job's
+# own GITHUB_TOKEN does not trigger other workflow runs, so "merge creates a
+# tag, tag starts the publish" would silently never publish. Doing both in one
+# run avoids depending on a second trigger at all.
 #
-# ── One-time setup ────────────────────────────────────────────────────────────
-# Authentication uses a crates.io API token stored as the CARGO_REGISTRY_TOKEN
-# GitHub Actions secret:
-# 1. On crates.io: Account Settings → API Tokens → New Token, with the
-#    publish-update scope (and publish-new if the crate doesn't exist yet),
-#    ideally scoped to the `glossia` and `glossia-cli` crates.
-# 2. On GitHub: repo Settings → Secrets and variables → Actions →
-#    New repository secret, named CARGO_REGISTRY_TOKEN.
+# Pushing a `vX.Y.Z` tag by hand (or from the web UI's "Draft a new release")
+# still works and takes the same path. Every step is safe to repeat -- a crate
+# version already on crates.io is skipped, and an existing tag or release page
+# is kept -- so a failed run can simply be re-run from the Actions tab.
 #
-# ── Prefer Trusted Publishing (OIDC, no stored token)? ────────────────────────
-# On crates.io, for BOTH `glossia` and `glossia-cli`, add a trusted publisher
-# (Settings → Trusted Publishing) for asherp/glossia + publish.yml. Then add an
-# `id-token: write` permission below, and replace the secret with a
-# rust-lang/crates-io-auth-action@v1 step whose token output feeds
-# CARGO_REGISTRY_TOKEN.
+# ── Authentication: crates.io Trusted Publishing (no stored token) ────────────
+# `cargo publish` gets a short-lived token from rust-lang/crates-io-auth-action,
+# which trades this job's GitHub OIDC identity for a token crates.io issues for
+# the run and revokes when the job ends. There is no CARGO_REGISTRY_TOKEN
+# secret. It needs, once, on crates.io, for BOTH `glossia` and `glossia-cli`:
+# Settings → Trusted Publishing → add GitHub, owner `asherp`, repository
+# `glossia`, workflow `publish.yml`, environment left blank. The workflow file
+# name is part of that identity: renaming this file breaks publishing until the
+# crates.io entries are updated to match.
 
 on:
   push:
+    branches: [master]
     tags:
       - "v*"
   # Escape hatch for a tag that is already published: builds and attaches
@@ -48,14 +59,81 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Decides what this run is. A push to master without a version bump is the
+  # common case and ends here, in seconds.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+
+      - name: Decide
+        id: plan
+        run: |
+          set -euo pipefail
+          version() {
+            cargo metadata --no-deps --format-version 1 \
+              | jq -r --arg n "$1" '.packages[] | select(.name==$n) | .version'
+          }
+          lib="$(version glossia)"
+          cli="$(version glossia-cli)"
+          echo "glossia=$lib  glossia-cli=$cli"
+
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$lib"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+              echo "$tag already exists, so this push is not a release."
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          # Fail before anything irreversible if the versions disagree: a tag
+          # that names one version while the crates publish another, or a CLI
+          # left behind by a half-done bump.
+          if [ "$tag" != "v$lib" ]; then
+            echo "::error::Tag $tag does not match glossia version $lib in Cargo.toml"
+            exit 1
+          fi
+          if [ "$cli" != "$lib" ]; then
+            echo "::error::glossia-cli is $cli but glossia is $lib; bump both"
+            exit 1
+          fi
+          echo "Releasing $tag from $GITHUB_SHA"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release=true" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+
   publish:
     name: Publish
-    # A manual run attaches binaries to an existing tag; the crates for that
-    # version are already on crates.io and cannot be published twice.
-    if: github.event_name == 'push'
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Lets crates-io-auth-action request this job's OIDC token, which is
+      # what crates.io checks against the trusted publisher entries.
+      id-token: write
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -65,26 +143,13 @@ jobs:
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2
 
-      # Fail fast if the pushed tag (vX.Y.Z) doesn't match the crate version,
-      # which would otherwise cause a confusing publish under the wrong version.
-      - name: Verify tag matches Cargo.toml version
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          pkg="$(cargo metadata --no-deps --format-version 1 \
-                 | jq -r '.packages[] | select(.name=="glossia") | .version')"
-          echo "tag=$tag  Cargo.toml=$pkg"
-          if [ "$tag" != "$pkg" ]; then
-            echo "::error::Tag v$tag does not match glossia version $pkg in Cargo.toml"
-            exit 1
-          fi
-
       # Publishing is irreversible -- crates.io permanently refuses to re-publish
-      # a version -- so the suite runs here rather than trusting master's last CI
+      # a version -- so the suite runs here rather than trusting the last CI
       # run. The two are not equivalent: dependencies resolve at job time, and a
-      # semver-compatible bump between the merge and the tag would not have been
-      # tested by anything. That matters more here than in most crates, because
-      # verification-by-re-render makes generator behaviour part of the format:
-      # drift moves every rendering while the version byte still claims
+      # semver-compatible bump between the merge and the release would not have
+      # been tested by anything. That matters more here than in most crates,
+      # because verification-by-re-render makes generator behaviour part of the
+      # format: drift moves every rendering while the version byte still claims
       # compatibility, and the goldens are what catch it.
       - name: Test
         run: cargo test --workspace
@@ -95,25 +160,50 @@ jobs:
       - name: Test wasm exports
         run: cargo test --features wasm --test wasm_exports
 
+      # After the tests, not before: the token is short-lived, and minting it
+      # only once nothing is left but the upload keeps it well inside its window.
+      - name: Authenticate with crates.io
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+
       # The library must publish first; glossia-cli depends on it. `cargo publish`
       # waits for the new version to appear in the index before returning, so the
       # CLI publish that follows can resolve it.
-      - name: Publish glossia (library)
-        run: cargo publish -p glossia
+      #
+      # A version crates.io already has is skipped rather than retried, so a run
+      # that published the library and then failed on the CLI can be re-run.
+      - name: Publish crates
+        run: |
+          set -euo pipefail
+          ver="${TAG#v}"
+          for crate in glossia glossia-cli; do
+            if curl -sf -o /dev/null -A "glossia-release (github.com/$GITHUB_REPOSITORY)" \
+                 "https://crates.io/api/v1/crates/$crate/$ver"; then
+              echo "$crate $ver is already on crates.io; skipping."
+            else
+              cargo publish -p "$crate"
+            fi
+          done
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
-      - name: Publish glossia-cli
-        run: cargo publish -p glossia-cli
+      # The tag marks what was published, so it is made only once both crates
+      # are on crates.io. A run started by a tag push already has one.
+      - name: Tag
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists; keeping it."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          fi
         env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
 
       # The release page comes last, after both crates are actually on
       # crates.io. That ordering is the point: a page announcing a version the
       # registry does not have is the one failure worth designing out, and a
-      # failed publish now stops the job before the page can exist. The reverse
-      # is harmless -- a publish that succeeded without its page is fixed by
-      # `gh release create` by hand.
+      # failed publish now stops the job before the page can exist.
       #
       # Notes are generated from the pull requests merged since the previous
       # version, which is what makes the page worth having: the repo keeps no
@@ -123,26 +213,33 @@ jobs:
       # token is the job's own, scoped by `contents: write` above.
       - name: GitHub Release
         run: |
+          # Publishing from the GitHub web UI ("Draft a new release" with a new
+          # tag) creates the page first and the tag push second, so the page
+          # can already exist here. Keep the page the person wrote, and let the
+          # binaries attach to it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; keeping it."
+            exit 0
+          fi
+
           # --generate-notes measures from the previous *release*, not the
-          # previous tag. Nothing has been released yet, so that default would
-          # reach back to the first commit and make this page a list of every
-          # pull request the repo has ever merged. Naming the preceding version
-          # tag fixes the first page and is what every later one wants anyway.
+          # previous tag. Naming the preceding version tag is what keeps the
+          # page to this version's pull requests.
           #
           # The tag list comes from the API rather than the checkout, which is
           # shallow and carries no tags.
           tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name' \
                   | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
-          prev="$(printf '%s\n%s\n' "$tags" "$GITHUB_REF_NAME" \
-                  | sort -uV | grep -B1 -Fx "$GITHUB_REF_NAME" | head -1)"
+          prev="$(printf '%s\n%s\n' "$tags" "$TAG" \
+                  | sort -uV | grep -B1 -Fx "$TAG" | head -1)"
           echo "notes start: ${prev:-<none>}"
           # prev == the tag itself means this is the earliest one, so there is
           # nothing to measure from and the default is correct.
-          if [ -n "$prev" ] && [ "$prev" != "$GITHUB_REF_NAME" ]; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          if [ -n "$prev" ] && [ "$prev" != "$TAG" ]; then
+            gh release create "$TAG" --verify-tag --generate-notes \
               --notes-start-tag "$prev"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+            gh release create "$TAG" --verify-tag --generate-notes
           fi
         env:
           GH_TOKEN: ${{ github.token }}
@@ -158,20 +255,21 @@ jobs:
   # others mid-build.
   binaries:
     name: Binary (${{ matrix.target }})
-    needs: publish
-    # On a tag push, only after both crates are on crates.io. On a manual run,
+    needs: [plan, publish]
+    # On a release, only after both crates are on crates.io. On a manual run,
     # `publish` is skipped rather than successful, which `always()` lets
     # through and a bare `needs:` would not.
     if: |
-      always() && (github.event_name == 'workflow_dispatch'
-        || needs.publish.result == 'success')
+      always() && needs.plan.result == 'success'
+        && (github.event_name == 'workflow_dispatch'
+          || needs.publish.result == 'success')
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     env:
-      # github.ref_name is the tag on a push and the branch on a manual run,
-      # so the input decides when there is one.
-      TAG: ${{ inputs.tag || github.ref_name }}
+      # The input on a manual run; otherwise the tag `plan` chose, which the
+      # publish job has created by now even when the run began as a master push.
+      TAG: ${{ needs.plan.outputs.tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -185,14 +283,14 @@ jobs:
           # heavy.
           - { target: x86_64-unknown-linux-musl, os: ubuntu-22.04 }
           - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-13 }
+          - { target: x86_64-apple-darwin, os: macos-15-intel }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
     steps:
       # The tag, not the branch: a manual run must build the code that was
       # released, not whatever master has become since.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.plan.outputs.tag }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
