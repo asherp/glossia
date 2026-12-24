@@ -29,6 +29,7 @@ import init, {
   encode_raw_base_n_best_of as wasmEncodeRawBaseNBestOf,
   decode_raw_base_n as wasmDecodeRawBaseN,
   detect_dialect_from_text as wasmDetectDialect,
+  get_bits_per_word as wasmGetBitsPerWord,
 } from './glossia.js';
 
 export { init };
@@ -45,6 +46,37 @@ export const MSG_LANGS = [
   { id: 'sindarin', label: 'Sindarin', language: 'sindarin', wordlist: 'default', dialect: 'body' },
 ];
 export function msgLangById(id) { return MSG_LANGS.find(l => l.id === id) || MSG_LANGS[0]; }
+
+// ─── passphrase draw ──────────────────────────────────────────────────
+// Draw a passphrase carrying at least `bits` bits of entropy from one payload
+// wordlist. The word count is worked out from the list's bits per word
+// (ceil(bits / bitsPerWord)), and every bit comes from the platform CSPRNG
+// (crypto.getRandomValues), mapped onto words with the bitpack_fixed codec.
+//
+// Do not use the WASM random_words() for this: it expands a u64 seed, so its
+// output carries at most 64 bits however many words it returns, and seeding it
+// from the clock leaves it guessable. It stays as the reproducible, seeded draw.
+//
+// Returns { words, phrase, bits } where `bits` is the exact entropy
+// (words.length × bitsPerWord), always >= the requested amount.
+export function drawPassphrase(bits, language = 'latin', wordlist = 'default') {
+  if (!Number.isInteger(bits) || bits < 1) throw new Error('drawPassphrase: bits must be a positive integer');
+  const info = JSON.parse(wasmGetBitsPerWord(language, wordlist));
+  if (info.error) throw new Error(info.error);
+  const bpw = info.bits_per_word;
+  // bitpack_fixed packs whole bits per word, so only power-of-two lists (all the
+  // shipped payload lists) map uniformly; refuse anything else rather than bias.
+  if (!Number.isInteger(bpw) || bpw < 1) throw new Error(`drawPassphrase: ${language}/${wordlist} is not a power-of-two wordlist`);
+  const count = Math.ceil(bits / bpw);
+  // Enough whole bytes to fill `count` words with random bits; the codec's
+  // trailing word (partly zero padding) is dropped below.
+  const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(count * bpw / 8)));
+  const r = JSON.parse(wasmEncodeRawBaseN(toHex(bytes), language, wordlist, '', 0n));
+  if (r.error) throw new Error(r.error);
+  const words = r.payload_words.slice(0, count);
+  if (words.length !== count) throw new Error('drawPassphrase: codec returned too few words');
+  return { words, phrase: words.join(' '), bits: count * bpw };
+}
 
 const TE = new TextEncoder();
 const TD = new TextDecoder();

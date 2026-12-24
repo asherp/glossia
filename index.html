@@ -17,7 +17,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Glossia">
-<meta name="glossia-build" content="5ba2d9a">
+<meta name="glossia-build" content="a926dd0">
 <script>
   // Which build is this page? Two rounds of "the feature you shipped isn't
   // here" turned out to be a cache serving the previous deploy, so the answer
@@ -1406,7 +1406,7 @@ import init, {
 } from './glossia.js';
 // Shared, authenticated message pipeline (also used by the bulletin board):
 // AES-256-GCM, with the plumbing carried as a Latin "— attribution" trailer.
-import { sealMessage, renderArtifact, decodeMessage, EMDASH, payloadForm } from './glossia-msg.js';
+import { sealMessage, renderArtifact, decodeMessage, EMDASH, payloadForm, drawPassphrase } from './glossia-msg.js';
 
 let ready = false;
 let currentLang = 'english';    // TARGET language (the right-side buttons), persists across modes
@@ -1913,19 +1913,10 @@ function encShowEntropy(wordCount) {
 
 window.encGenPassword = function() {
   if (!ready) return;
-  const bpw = encBitsPerWord(ENC_PASS_LANG) || 15;
-  const count = Math.max(1, Math.ceil(ENC_PASS_TARGET_BITS / bpw));
   try {
-    // Draw the passphrase from the platform CSPRNG and map those bytes
-    // straight onto payload words. random_words() cannot be used here: it
-    // expands a u64 seed, so whatever the word count, the result would carry at
-    // most 64 bits — and it was previously seeded from Date.now(), which is
-    // fewer than 30 bits of real uncertainty and predictable besides.
-    const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(ENC_PASS_TARGET_BITS / 8)));
-    const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
-    const r = JSON.parse(wasmEncodeRawBaseN(hex, ENC_PASS_LANG.language, ENC_PASS_LANG.wordlist, '', 0n));
-    if (r.error) { encShowError(r.error); return; }
-    const words = r.payload_words;
+    // CSPRNG draw of at least ENC_PASS_TARGET_BITS, shared with compose.html
+    // (see drawPassphrase in glossia-msg.js for why random_words() can't be used).
+    const { words } = drawPassphrase(ENC_PASS_TARGET_BITS, ENC_PASS_LANG.language, ENC_PASS_LANG.wordlist);
     document.getElementById('enc-pass').value = words.join(' ');
     encShowEntropy(words.length);
     encRun();   // re-encrypt under the new password
