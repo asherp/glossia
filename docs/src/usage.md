@@ -2,12 +2,13 @@
 
 ## Input Modes
 
-Glossia accepts payload words in three ways:
+Glossia accepts payload words in four ways:
 
 | Mode | Flag | Description |
 |------|------|-------------|
 | Direct words | `glossia word1 word2 ...` | Provide BIP39 words as positional arguments |
 | Random | `--random <N>` | Generate N random BIP39 words |
+| Secure draw | `--random-bits <BITS>` | Draw enough words to carry at least BITS bits of secure randomness |
 | ASCII encoding | `--from-ascii <text>` | Encode arbitrary text to wordlist words |
 
 For `--from-ascii`, use `-` to read from stdin:
@@ -15,6 +16,30 @@ For `--from-ascii`, use `-` to read from stdin:
 ```bash
 echo "my secret" | glossia --from-ascii -
 ```
+
+### Drawing a secret by bits
+
+`--random-bits <BITS>` asks for an amount of entropy rather than a word count.
+Glossia works out how many words that takes from the chosen wordlist
+(`ceil(BITS / log2(list size))`), draws them from the operating system's secure
+randomness, and reports the count and the entropy actually carried on stderr:
+
+```bash
+$ glossia --random-bits 64 --wordlist ngram --dialect payload_only
+Drew 4 words from english/ngram (131072 words): 68.0 bits of entropy
+satisfactory mayday unsubtly coxswain
+```
+
+The same 64 bits take 6 words from BIP39 (2048 words, 66 bits) but only 4 from
+the 131,072-word `ngram` or `lemmas` lists, which suits short secrets such as an
+unguessable mining worker name. Drop `--dialect payload_only` to get the words
+embedded in prose instead.
+
+`--random-bits` refuses `--seed`: a seeded draw is reproducible, so it is not
+secret. Plain `--random <N>` without `--seed` also draws from secure randomness
+now, so it carries its full `N × log2(list size)` bits instead of being capped
+by a 64-bit seed. With `--seed` it stays reproducible, and the documented
+`--random N --seed S` examples print exactly what they did before.
 
 ## Decoding
 
@@ -193,6 +218,7 @@ glossia [OPTIONS] [<word1> <word2> ... <wordN>]
 
 Options:
   --random <N>              Generate N random payload words
+  --random-bits <BITS>      Securely draw enough words for at least BITS bits
   --from-ascii <text>       Encode ASCII text (use '-' for stdin)
   --decode                  Decode words back to bytes
   --dialect <dialect>       body (default), subject, or payload_only

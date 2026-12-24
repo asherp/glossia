@@ -362,6 +362,11 @@ fn print_usage(program_name: &str) {
     eprintln!();
     eprintln!("Options:");
     eprintln!("  --random <N>            Generate sentences from N random payload words");
+    eprintln!("                          Without --seed the words come from the OS's secure");
+    eprintln!("                          randomness; with --seed they are reproducible (not secret)");
+    eprintln!("  --random-bits <BITS>    Securely draw enough payload words to carry at least");
+    eprintln!("                          BITS bits (e.g. 64), sized to the wordlist. Prints the");
+    eprintln!("                          word count and entropy to stderr. Cannot be used with --seed");
     eprintln!("  --from-ascii <text>     Encode ASCII plaintext to wordlist words");
     eprintln!("                          Use '-' to read from stdin");
     eprintln!("  --dialect <dialect>       Dialect: 'body' (default), 'subject', or 'payload_only'");
@@ -427,6 +432,7 @@ fn print_usage(program_name: &str) {
     eprintln!("Examples:");
     eprintln!("  {} abandon ability able about above absent", program_name);
     eprintln!("  {} --random 10", program_name);
+    eprintln!("  {} --random-bits 64 --wordlist ngram --dialect payload_only", program_name);
     eprintln!("  {} --from-ascii \"Hello World\"", program_name);
     eprintln!("  {} --from-ascii - < input.txt", program_name);
     eprintln!("  {} --decode word1 word2 word3", program_name);
@@ -451,7 +457,7 @@ fn print_usage(program_name: &str) {
     eprintln!("  {} -l image --random 20 | {} --render-image - -o out.svg", program_name, program_name);
 }
 
-fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Option<u64>, usize, usize, bool, HighlightMode, GenerationMode, String, String, bool, bool, usize, usize, bool, bool, SentenceLengthMode, usize, String, bool, bool, bool, Option<HighlightMode>, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>), String> {
+fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Option<u64>, usize, usize, bool, HighlightMode, GenerationMode, String, String, bool, bool, usize, usize, bool, bool, SentenceLengthMode, usize, String, bool, bool, bool, Option<HighlightMode>, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<u32>), String> {
     let args: Vec<String> = env::args().collect();
     let program_name = args[0].clone();
 
@@ -461,6 +467,7 @@ fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Opt
 
     let mut words = Vec::new();
     let mut random_count: Option<usize> = None;
+    let mut random_bits: Option<u32> = None;
     let mut ascii_input: Option<String> = None;
     let mut verbose = false;
     let mut seed: Option<u64> = None;
@@ -528,6 +535,18 @@ fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Opt
                 }
                 random_count = Some(args[i + 1].parse()
                     .map_err(|_| format!("Invalid number for --random: {}", args[i + 1]))?);
+                i += 2;
+            }
+            "--random-bits" => {
+                if i + 1 >= args.len() {
+                    return Err("--random-bits requires a value".to_string());
+                }
+                let bits: u32 = args[i + 1].parse()
+                    .map_err(|_| format!("Invalid number for --random-bits: {}", args[i + 1]))?;
+                if bits == 0 {
+                    return Err("--random-bits must be at least 1".to_string());
+                }
+                random_bits = Some(bits);
                 i += 2;
             }
             "--dialect" => {
@@ -805,6 +824,18 @@ fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Opt
         meta_instruction = Some(s);
     }
 
+    if random_bits.is_some() && random_count.is_some() {
+        return Err("Cannot use --random-bits with --random. Use one or the other.".to_string());
+    }
+
+    if random_bits.is_some() && seed.is_some() {
+        return Err("Cannot use --random-bits with --seed: a seeded draw is reproducible, so it is not secret. Use --random <N> --seed <S> for repeatable examples.".to_string());
+    }
+
+    if random_bits.is_some() && (!words.is_empty() || ascii_input.is_some()) {
+        return Err("Cannot use --random-bits with explicit words or --from-ascii.".to_string());
+    }
+
     if random_count.is_some() && !words.is_empty() {
         return Err("Cannot use --random with explicit words. Use one or the other.".to_string());
     }
@@ -817,7 +848,7 @@ fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Opt
         return Err("Cannot use --from-ascii with explicit words. Use one or the other.".to_string());
     }
     
-    if random_count.is_none() && words.is_empty() && ascii_input.is_none() && !show_grammar && !decode_mode
+    if random_count.is_none() && random_bits.is_none() && words.is_empty() && ascii_input.is_none() && !show_grammar && !decode_mode
         && meta_instruction.is_none() && pipeline_into.is_none() && pipeline_from.is_none()
         && render_image.is_none() {
         return Err("No words provided. Use --random <N>, --from-ascii <text>, --decode <words>, --meta, --into, --from, --render-image, or provide words as arguments.".to_string());
@@ -834,7 +865,7 @@ fn parse_args() -> Result<(Vec<String>, Option<usize>, Option<String>, bool, Opt
         };
     }
     
-    Ok((words, random_count, ascii_input, verbose, seed, variations, best_of, best_of_explicit, highlight_mode, generation_mode, dialect_name, language, language_was_explicit, show_grammar, k_min, k_max, k_min_explicit, k_max_explicit, length_mode, width, delimiter, merkle_mode, demerkle_mode, decode_mode, merkle_highlight_mode, wordlist, meta_instruction, pipeline_into, pipeline_from, render_image, render_output))
+    Ok((words, random_count, ascii_input, verbose, seed, variations, best_of, best_of_explicit, highlight_mode, generation_mode, dialect_name, language, language_was_explicit, show_grammar, k_min, k_max, k_min_explicit, k_max_explicit, length_mode, width, delimiter, merkle_mode, demerkle_mode, decode_mode, merkle_highlight_mode, wordlist, meta_instruction, pipeline_into, pipeline_from, render_image, render_output, random_bits))
 }
 
 /// Get the wordlist file path for a given language.
@@ -1230,7 +1261,7 @@ fn main() {
         return;
     }
 
-    let (mut words, random_count, ascii_input, verbose, seed, variations, mut best_of, best_of_explicit, highlight_mode, generation_mode, dialect_name, mut language, language_was_explicit, show_grammar, mut k_min, mut k_max, k_min_explicit, k_max_explicit, length_mode, width, delimiter, merkle_mode, demerkle_mode, decode_mode, merkle_highlight_mode, wordlist, meta_instruction, pipeline_into, pipeline_from, render_image, render_output) = match parse_args() {
+    let (mut words, random_count, ascii_input, verbose, seed, variations, mut best_of, best_of_explicit, highlight_mode, generation_mode, dialect_name, mut language, language_was_explicit, show_grammar, mut k_min, mut k_max, k_min_explicit, k_max_explicit, length_mode, width, delimiter, merkle_mode, demerkle_mode, decode_mode, merkle_highlight_mode, wordlist, meta_instruction, pipeline_into, pipeline_from, render_image, render_output, random_bits) = match parse_args() {
         Ok(args) => args,
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -1722,10 +1753,34 @@ fn main() {
     };
     let wordlist_set: HashSet<String> = wordlist_words.iter().map(|w| w.to_lowercase()).collect();
     
+    // A bits-sized draw is always secure: the OS CSPRNG, never the cover RNG,
+    // whose u64 seed would cap the draw at 64 bits however many words it took.
+    if let Some(bits) = random_bits {
+        match glossia::generator::draw_secure_words_for_bits(&mut rand::rngs::OsRng, &wordlist_words, bits) {
+            Ok((drawn, entropy)) => {
+                eprintln!("Drew {} words from {}/{} ({} words): {:.1} bits of entropy",
+                    drawn.len(), language, wordlist, wordlist_set.len(), entropy);
+                words = drawn;
+            }
+            Err(e) => {
+                eprintln!("Error: cannot draw {} bits from {}/{}: {}", bits, language, wordlist, e);
+                std::process::exit(1);
+            }
+        }
+    }
+
     // If random words requested, select them now (using already-loaded wordlist)
     if let Some(count) = random_count {
         if wordlist_words.is_empty() || count == 0 {
             words = Vec::new();
+        } else if seed.is_none() {
+            // Unseeded: draw from the OS CSPRNG so N words carry their full
+            // N * log2(list) bits. The seeded path below is unchanged, so
+            // documented `--random N --seed S` output stays byte-identical.
+            words = glossia::generator::draw_secure_words(&mut rand::rngs::OsRng, &wordlist_words, count);
+            if verbose {
+                eprintln!("Securely drew {} random payload words: {}", count, words.join(" "));
+            }
         } else {
             // Sample WITH replacement so duplicates are possible (and therefore decodable).
             let mut selected = Vec::with_capacity(count);
