@@ -192,7 +192,7 @@ WASM web app to GitHub Pages.</p>
 holds released code: it only moves when a release is merged, so the
 production site, which deploys from <code>master</code>, always matches the latest
 release.</p>
-<p>A release needs no computer and no stored token:</p>
+<p>A release needs no computer: two merges, both doable from the GitHub app.</p>
 <ol>
 <li>Merge a <em>Release prep for vX.Y.Z</em> pull request into <code>dev</code>. It bumps
 <code>version</code> in the root <code>Cargo.toml</code> and in <code>glossia-cli/Cargo.toml</code> (and the
@@ -213,13 +213,11 @@ Pushing a tag by hand still works and takes the same path. Every step is safe
 to repeat (a version already on crates.io is skipped, an existing tag or page
 is kept), so a failed release is fixed by <strong>Re-run failed jobs</strong> in the
 Actions tab.</p>
-<p>crates.io authentication uses
-<a href="https://crates.io/docs/trusted-publishing">Trusted Publishing</a>: the job trades
-its GitHub OIDC identity for a short-lived token, so the repository stores no
-<code>CARGO_REGISTRY_TOKEN</code>. Each crate (<code>glossia</code> and <code>glossia-cli</code>) needs a
-trusted publisher entry on crates.io for owner <code>asherp</code>, repository <code>glossia</code>,
-workflow <code>publish.yml</code>. Renaming the workflow file breaks publishing until
-those entries are updated.</p>
+<p>crates.io authentication uses the <code>CARGO_REGISTRY_TOKEN</code> repository secret.
+If it has expired, the publish step fails with a 403: replace the secret and
+re-run. Moving to <a href="https://crates.io/docs/trusted-publishing">Trusted Publishing</a>
+later would remove the stored token; the steps are in the header of
+<code>publish.yml</code>.</p>
 <h2 id="github-pages-source"><a class="header" href="#github-pages-source">GitHub Pages source</a></h2>
 <p>Both the production deploy and PR previews publish to the <strong><code>gh-pages</code>
 branch</strong> (production at the root, previews under <code>pr-preview/pr-&lt;N&gt;/</code>). Pages
