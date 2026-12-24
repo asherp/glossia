@@ -144,9 +144,11 @@ fn every_spelling_folds_to_its_key() {
         let doc: serde_yaml::Mapping = serde_yaml::from_str(src).unwrap();
         for (k, v) in doc {
             let key = k.as_str().unwrap();
-            if let Some(s) = v.get("spelling").and_then(|s| s.as_str()) {
-                assert_ne!(s, key, "{key}: spelling repeats the key");
-                assert_eq!(plain(s), key, "{key}: spelling {s:?} must fold to the key");
+            for field in ["spelling", "spelling_V"] {
+                if let Some(s) = v.get(field).and_then(|s| s.as_str()) {
+                    assert_ne!(s, key, "{key}: {field} repeats the key");
+                    assert_eq!(plain(s), key, "{key}: {field} {s:?} must fold to the key");
+                }
             }
         }
     }
@@ -236,4 +238,24 @@ fn capitalized_accented_words_decode() {
         assert_eq!(decode_from_language(&text, "sindarin", "default", false).unwrap(), "Mae govannen, mellon.");
     }
     assert!(seen, "no rendering started a sentence with an accented letter");
+}
+
+#[test]
+fn one_syllable_i_stem_verbs_show_a_long_vowel() {
+    // Present tense of a one-syllable I-stem lengthens its vowel (car- ->
+    // câr); the display spelling carries it, used in verb slots.
+    let doc: serde_yaml::Mapping = serde_yaml::from_str(PAYLOAD_YAML).unwrap();
+    let mut checked = 0;
+    for (k, v) in doc {
+        let w = k.as_str().unwrap();
+        let vowels: Vec<char> = w.chars().filter(|c| "aeiouy".contains(*c)).collect();
+        if v.get("V").is_none() || w.ends_with('a') || vowels.len() != 1 {
+            continue;
+        }
+        let shown = v.get("spelling_V").or_else(|| v.get("spelling")).and_then(|s| s.as_str());
+        let shown = shown.unwrap_or_else(|| panic!("verb {w:?} has no long-vowel spelling"));
+        assert!(shown.chars().any(|c| "âêîôûŷáéíóúý".contains(c)), "{w:?} shows as {shown:?}");
+        checked += 1;
+    }
+    assert!(checked > 70, "only {checked} one-syllable I-stems checked");
 }

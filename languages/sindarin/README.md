@@ -43,7 +43,12 @@ I-stem shown bare (*uil-* "rain") is no finite form and often spells a noun
 (*uil* "seaweed"). Glossia fills a cover slot with the shortest word
 available, so `generate.py` also keeps a short `COVER_SKIP` list of
 three-letter words that would otherwise repeat in nearly every sentence.
-Payload verbs are frozen and still appear as bare stems, whatever their class.
+Payload verbs show their 3rd-person present too: A-stems and longer I-stems
+already read as it, and a one-syllable I-stem lengthens its vowel (*car-*
+shows as *câr* "does", *ped-* as *pêd* "says"). That form is the entry's
+`spelling:`, or `spelling_V:` for a key that is also a noun or adjective
+(*bar*), so the long vowel appears only in a verb slot. The keys are
+unchanged, and the circumflex folds away on decode like any other accent.
 
 ## Accents
 

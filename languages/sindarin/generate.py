@@ -18,7 +18,9 @@ Selection, in order:
    once. The accented spelling is kept as `spelling:` (attested spelling
    first, then the most common); prose shows it, and decoding folds accents
    away again (codec::payload_form), so typing with or without accents
-   both decode.
+   both decode. One-syllable I-stem verbs also get their long-vowel present
+   tense (câr), as `spelling:` or, for a key that is also a noun or
+   adjective, as `spelling_V:` used only in verb slots.
 3. Mutation safety. Sindarin changes a word's first consonant after the
    article and many prepositions (soft mutation: baran -> varan; nasal:
    tal -> thal). This release writes payload words unmutated, but the list
@@ -76,6 +78,8 @@ FUNCTION = {
 # "where", and obscure nouns (uru, yll, tif, til, lui, toch). The lone
 # remaining three-letter verb and nouns (ola, ast, dad) are skipped too, so
 # each slot rotates among several four-letter words instead of repeating one.
+LONG = {"a": "â", "e": "ê", "i": "î", "o": "ô", "u": "û", "y": "ŷ"}
+
 COVER_SKIP = {"ora", "olla", "cum", "com", "tyg", "tith", "puch", "rib", "unt",
               "mas", "uru", "yll", "tif", "til", "lui", "toch", "ola", "ast", "dad"}
 
@@ -189,11 +193,34 @@ def main(xml_path):
         sp = lemmas[word]["spellings"]
         return max(sorted(sp), key=lambda v: sp[v]) if sp else word
 
+    def verb_spelling(word):
+        """The 3rd-person present a verb slot shows, when it differs from the
+        stem. A one-syllable I-stem lengthens its vowel (car- -> câr "does",
+        ped- -> pêd "says"); A-stems (linna) and longer I-stems (athrabed)
+        already read as the present tense, and a diphthong (boe, lae) does
+        not lengthen. The circumflex folds back to the key on decode."""
+        base = spelling(word)
+        if word.endswith("a"):
+            return None
+        groups = re.findall(r"[aeiouy]+", word)
+        if len(groups) != 1 or len(groups[0]) != 1:
+            return None
+        if base != word:
+            return None  # already marked long (hîl, rûn)
+        return re.sub(r"[aeiouy]", lambda m: LONG[m.group(0)], base, count=1)
+
     def pos_block(word, pos_set):
         weight = 1.0 / len(pos_set)
         lines = [f"{word}:"] + [f"  {p}: {weight:.2f}" for p in sorted(pos_set)]
-        if spelling(word) != word:
-            lines.append(f"  spelling: {spelling(word)}")
+        verb = verb_spelling(word) if "V" in pos_set else None
+        if verb and pos_set == {"V"}:
+            lines.append(f"  spelling: {verb}")
+        else:
+            if spelling(word) != word:
+                lines.append(f"  spelling: {spelling(word)}")
+            if verb:
+                # Also a noun or adjective (bar): lengthen only in a verb slot.
+                lines.append(f"  spelling_V: {verb}")
         return lines
 
     attested = sum(lemmas[w]["attested"] for w in payload)

@@ -118,6 +118,9 @@ pub struct Agreement {
     genders: Arc<HashMap<String, char>>,
     /// ASCII key -> accented spelling (Sindarin), from `spelling:` entries.
     spellings: Arc<HashMap<String, String>>,
+    /// ASCII key -> spelling used only in a verb slot (`spelling_V:`), for a
+    /// key that is also a noun or adjective (bar, present tense bâr).
+    verb_spellings: Arc<HashMap<String, String>>,
     capitalize_nouns: bool,
 }
 
@@ -177,7 +180,7 @@ impl Agreement {
             }
             Morph::Korean => apply_korean(slots, words),
             Morph::Sindarin => {
-                self.apply_spellings(words);
+                self.apply_spellings(slots, words);
                 Vec::new()
             }
         }
@@ -185,8 +188,13 @@ impl Agreement {
 
     /// Show each word in its accented spelling. Decoding folds the accents
     /// away again (`codec::payload_form`), so identity is unchanged.
-    fn apply_spellings(&self, words: &mut [String]) {
-        for w in words.iter_mut() {
+    fn apply_spellings(&self, slots: &[Pos], words: &mut [String]) {
+        for (i, w) in words.iter_mut().enumerate() {
+            let table = if slots.get(i) == Some(&Pos::V) {
+                |core: &str, this: &Self| this.verb_spellings.get(core).or_else(|| this.spellings.get(core)).cloned()
+            } else {
+                |core: &str, this: &Self| this.spellings.get(core).cloned()
+            };
             // A token can carry the sentence's final punctuation ("dad.").
             let start = w.find(|c: char| c.is_alphanumeric()).unwrap_or(w.len());
             let end = w.rfind(|c: char| c.is_alphanumeric()).map_or(start, |i| i + w[i..].chars().next().unwrap().len_utf8());
@@ -194,10 +202,10 @@ impl Agreement {
                 continue;
             }
             let core = &w[start..end];
-            let spelled = if let Some(s) = self.spellings.get(core) {
-                s.clone()
-            } else if let Some(s) = self.spellings.get(&core.to_lowercase()) {
-                capitalize_first(s)
+            let spelled = if let Some(s) = table(core, self) {
+                s
+            } else if let Some(s) = table(&core.to_lowercase(), self) {
+                capitalize_first(&s)
             } else {
                 continue;
             };
@@ -297,31 +305,36 @@ pub fn for_morphology(morphology: &str, language: &str) -> Option<Agreement> {
         "german" => Some(Agreement {
             morph: Morph::German,
             spellings: Arc::new(HashMap::new()),
+            verb_spellings: Arc::new(HashMap::new()),
             genders: load_noun_genders(language),
             capitalize_nouns: true,
         }),
         "korean" => Some(Agreement {
             morph: Morph::Korean,
             spellings: Arc::new(HashMap::new()),
+            verb_spellings: Arc::new(HashMap::new()),
             genders: Arc::new(HashMap::new()),
             capitalize_nouns: false,
         }),
         "sindarin" => Some(Agreement {
             morph: Morph::Sindarin,
             genders: Arc::new(HashMap::new()),
-            spellings: load_spellings(language),
+            spellings: load_spellings(language, "spelling"),
+            verb_spellings: load_spellings(language, "spelling_V"),
             capitalize_nouns: false,
         }),
         _ => None,
     }
 }
 
-/// Load a `key -> spelling` map from `spelling:` annotations in a language's
-/// payload.yaml and cover.yaml. Cached per language.
-fn load_spellings(language: &str) -> Arc<HashMap<String, String>> {
+/// Load a `key -> spelling` map from `field:` annotations (`spelling` or
+/// `spelling_V`) in a language's payload.yaml and cover.yaml. Cached per
+/// language and field.
+fn load_spellings(language: &str, field: &str) -> Arc<HashMap<String, String>> {
     static CACHE: OnceLock<Mutex<HashMap<String, Arc<HashMap<String, String>>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Some(s) = cache.lock().unwrap().get(language) {
+    let cache_key = format!("{language}/{field}");
+    if let Some(s) = cache.lock().unwrap().get(&cache_key) {
         return s.clone();
     }
     let mut map = HashMap::new();
@@ -332,7 +345,7 @@ fn load_spellings(language: &str) -> Arc<HashMap<String, String>> {
         for (key, value) in mapping {
             let spelling = value
                 .as_mapping()
-                .and_then(|e| e.get(serde_yaml::Value::from("spelling")))
+                .and_then(|e| e.get(serde_yaml::Value::from(field)))
                 .and_then(|v| v.as_str());
             if let (Some(word), Some(s)) = (key.as_str(), spelling) {
                 map.insert(word.to_string(), s.to_string());
@@ -340,7 +353,7 @@ fn load_spellings(language: &str) -> Arc<HashMap<String, String>> {
         }
     }
     let arc = Arc::new(map);
-    cache.lock().unwrap().insert(language.to_string(), arc.clone());
+    cache.lock().unwrap().insert(cache_key, arc.clone());
     arc
 }
 
@@ -415,6 +428,7 @@ mod tests {
             morph: Morph::German,
             genders: Arc::new(pairs.iter().map(|(w, g)| (w.to_string(), *g)).collect()),
             spellings: Arc::new(HashMap::new()),
+            verb_spellings: Arc::new(HashMap::new()),
             capitalize_nouns: true,
         }
     }
@@ -549,5 +563,17 @@ mod tests {
         let (w, m) = run(&[Pos::Adv, Pos::Prep], &["갑자기", "가"]);
         assert!(m.is_empty());
         assert_eq!(w, vec!["갑자기".to_string(), "가".to_string()]);
+    }
+
+    #[test]
+    fn sindarin_verb_spelling_only_in_a_verb_slot() {
+        // bar is both a noun and a one-syllable I-stem verb; only the verb
+        // takes the long-vowel present tense (bâr).
+        let a = for_morphology("sindarin", "sindarin").expect("sindarin morphology");
+        let slots = [Pos::N, Pos::V, Pos::V];
+        let refs = [None, None, None];
+        let mut words = vec!["bar".to_string(), "bar".to_string(), "car.".to_string()];
+        a.apply(&slots, &refs, &mut words);
+        assert_eq!(words, ["bar", "bâr", "câr."]);
     }
 }
