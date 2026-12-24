@@ -29,15 +29,18 @@ name: Publish to crates.io
 # version already on crates.io is skipped, and an existing tag or release page
 # is kept -- so a failed run can simply be re-run from the Actions tab.
 #
-# ── Authentication: crates.io Trusted Publishing (no stored token) ────────────
-# `cargo publish` gets a short-lived token from rust-lang/crates-io-auth-action,
-# which trades this job's GitHub OIDC identity for a token crates.io issues for
-# the run and revokes when the job ends. There is no CARGO_REGISTRY_TOKEN
-# secret. It needs, once, on crates.io, for BOTH `glossia` and `glossia-cli`:
-# Settings → Trusted Publishing → add GitHub, owner `asherp`, repository
-# `glossia`, workflow `publish.yml`, environment left blank. The workflow file
-# name is part of that identity: renaming this file breaks publishing until the
-# crates.io entries are updated to match.
+# ── Authentication ────────────────────────────────────────────────────────────
+# `cargo publish` uses a crates.io API token stored as the CARGO_REGISTRY_TOKEN
+# GitHub Actions secret (crates.io: Account Settings → API Tokens, publish-update
+# scope, ideally limited to `glossia` and `glossia-cli`; GitHub: Settings →
+# Secrets and variables → Actions). crates.io tokens can expire, and an expired
+# one fails the publish step with a 403 -- replace the secret and re-run.
+#
+# To drop the stored token later, switch to Trusted Publishing: on crates.io,
+# for BOTH crates, add a trusted publisher (owner `asherp`, repository
+# `glossia`, workflow `publish.yml`), add `id-token: write` to the publish
+# job's permissions, and feed CARGO_REGISTRY_TOKEN from the `token` output of
+# a rust-lang/crates-io-auth-action@v1 step placed after the tests.
 
 on:
   push:
@@ -129,9 +132,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      # Lets crates-io-auth-action request this job's OIDC token, which is
-      # what crates.io checks against the trusted publisher entries.
-      id-token: write
     env:
       TAG: ${{ needs.plan.outputs.tag }}
     steps:
@@ -160,12 +160,6 @@ jobs:
       - name: Test wasm exports
         run: cargo test --features wasm --test wasm_exports
 
-      # After the tests, not before: the token is short-lived, and minting it
-      # only once nothing is left but the upload keeps it well inside its window.
-      - name: Authenticate with crates.io
-        id: auth
-        uses: rust-lang/crates-io-auth-action@v1
-
       # The library must publish first; glossia-cli depends on it. `cargo publish`
       # waits for the new version to appear in the index before returning, so the
       # CLI publish that follows can resolve it.
@@ -185,7 +179,7 @@ jobs:
             fi
           done
         env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
       # The tag marks what was published, so it is made only once both crates
       # are on crates.io. A run started by a tag push already has one.

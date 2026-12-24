@@ -19,7 +19,7 @@ holds released code: it only moves when a release is merged, so the
 production site, which deploys from `master`, always matches the latest
 release.
 
-A release needs no computer and no stored token:
+A release needs no computer: two merges, both doable from the GitHub app.
 
 1. Merge a *Release prep for vX.Y.Z* pull request into `dev`. It bumps
    `version` in the root `Cargo.toml` and in `glossia-cli/Cargo.toml` (and the
@@ -42,13 +42,11 @@ to repeat (a version already on crates.io is skipped, an existing tag or page
 is kept), so a failed release is fixed by **Re-run failed jobs** in the
 Actions tab.
 
-crates.io authentication uses
-[Trusted Publishing](https://crates.io/docs/trusted-publishing): the job trades
-its GitHub OIDC identity for a short-lived token, so the repository stores no
-`CARGO_REGISTRY_TOKEN`. Each crate (`glossia` and `glossia-cli`) needs a
-trusted publisher entry on crates.io for owner `asherp`, repository `glossia`,
-workflow `publish.yml`. Renaming the workflow file breaks publishing until
-those entries are updated.
+crates.io authentication uses the `CARGO_REGISTRY_TOKEN` repository secret.
+If it has expired, the publish step fails with a 403: replace the secret and
+re-run. Moving to [Trusted Publishing](https://crates.io/docs/trusted-publishing)
+later would remove the stored token; the steps are in the header of
+`publish.yml`.
 
 ## GitHub Pages source
 
