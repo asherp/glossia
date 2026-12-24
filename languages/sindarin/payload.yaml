@@ -385,6 +385,7 @@ bal:
   Adj: 0.33
   N: 0.33
   V: 0.33
+  spelling_V: bâl
 baladh:
   N: 1.00
 balaen:
@@ -429,6 +430,7 @@ bannen:
 bar:
   N: 0.50
   V: 0.50
+  spelling_V: bâr
 barad:
   N: 1.00
 baran:
@@ -571,6 +573,7 @@ brasta:
   V: 1.00
 brath:
   V: 1.00
+  spelling: brâth
 bregol:
   Adj: 1.00
 brethil:
@@ -596,6 +599,7 @@ byr:
   spelling: bŷr
 cab:
   V: 1.00
+  spelling: câb
 cabed:
   N: 1.00
 cadhad:
@@ -633,6 +637,7 @@ cair:
   N: 1.00
 cal:
   V: 1.00
+  spelling: câl
 calad:
   N: 1.00
 calan:
@@ -657,6 +662,7 @@ cammui:
   Adj: 1.00
 can:
   V: 1.00
+  spelling: cân
 canath:
   N: 1.00
 cang:
@@ -669,6 +675,7 @@ canthil:
   N: 1.00
 car:
   V: 1.00
+  spelling: câr
 carach:
   N: 1.00
 caraed:
@@ -719,10 +726,12 @@ cauth:
   N: 1.00
 cav:
   V: 1.00
+  spelling: câv
 cavren:
   Adj: 1.00
 caw:
   V: 1.00
+  spelling: câw
 caweth:
   N: 1.00
 ceber:
@@ -749,6 +758,7 @@ celu:
   N: 1.00
 cen:
   V: 1.00
+  spelling: cên
 cened:
   N: 1.00
 cenedril:
@@ -773,6 +783,7 @@ cestaedas:
   N: 1.00
 ceth:
   V: 1.00
+  spelling: cêth
 cethaeg:
   N: 1.00
 cethia:
@@ -833,6 +844,7 @@ conui:
 cor:
   N: 0.50
   V: 0.50
+  spelling_V: côr
 coranor:
   N: 1.00
 cordof:
@@ -853,6 +865,7 @@ cothren:
   Adj: 1.00
 cov:
   V: 1.00
+  spelling: côv
 cova:
   V: 1.00
 covas:
@@ -967,6 +980,7 @@ daetha:
   V: 1.00
 dag:
   V: 1.00
+  spelling: dâg
 dagnir:
   N: 1.00
 dagnis:
@@ -1007,10 +1021,12 @@ danwedh:
   N: 1.00
 dar:
   V: 1.00
+  spelling: dâr
 daur:
   N: 1.00
 dav:
   V: 1.00
+  spelling: dâv
 deil:
   Adj: 1.00
 del:
@@ -1029,8 +1045,10 @@ dertha:
   V: 1.00
 dev:
   V: 1.00
+  spelling: dêv
 dew:
   V: 1.00
+  spelling: dêw
 dihena:
   V: 1.00
   spelling: díhena
@@ -1076,11 +1094,13 @@ dorn:
   Adj: 1.00
 dov:
   V: 1.00
+  spelling: dôv
 dovn:
   Adj: 1.00
 drab:
   N: 0.50
   V: 0.50
+  spelling_V: drâb
 drabol:
   Adj: 1.00
 draug:
@@ -1303,6 +1323,7 @@ emmas:
   V: 1.00
 en:
   V: 1.00
+  spelling: ên
 enaid:
   Adj: 1.00
 enaidh:
@@ -1471,6 +1492,7 @@ faul:
 faw:
   N: 0.50
   V: 0.50
+  spelling_V: fâw
 feir:
   N: 1.00
 feitha:
@@ -1541,6 +1563,7 @@ finnel:
 fir:
   Adj: 0.50
   V: 0.50
+  spelling_V: fîr
 fireb:
   Adj: 0.50
   N: 0.50
@@ -1647,6 +1670,7 @@ gavar:
   N: 1.00
 ged:
   V: 1.00
+  spelling: gêd
 gelir:
   Adj: 1.00
 gella:
@@ -1660,6 +1684,7 @@ geria:
 gil:
   N: 0.50
   V: 0.50
+  spelling_V: gîl
 gill:
   N: 1.00
 girithron:
@@ -1668,6 +1693,7 @@ glad:
   N: 1.00
 gladh:
   V: 1.00
+  spelling: glâdh
 gladhweg:
   Adj: 1.00
 glaen:
@@ -1858,6 +1884,7 @@ gresta:
 grith:
   N: 0.50
   V: 0.50
+  spelling_V: grîth
 grod:
   N: 1.00
 groga:
@@ -1937,6 +1964,7 @@ gwanwen:
   Adj: 1.00
 gwar:
   V: 1.00
+  spelling: gwâr
 gwaren:
   N: 1.00
 gwath:
@@ -1963,6 +1991,7 @@ gwein:
   Adj: 1.00
 gwel:
   V: 1.00
+  spelling: gwêl
 gwelch:
   N: 1.00
 gweleb:
@@ -1993,12 +2022,14 @@ gwenwi:
   N: 1.00
 gwer:
   V: 1.00
+  spelling: gwêr
 gwesg:
   Adv: 1.00
 gwesta:
   V: 1.00
 gweth:
   V: 1.00
+  spelling: gwêth
 gwi:
   Adv: 1.00
   spelling: gwí
@@ -2009,6 +2040,7 @@ gwidhren:
   Adj: 1.00
 gwil:
   V: 1.00
+  spelling: gwîl
 gwilchair:
   N: 1.00
 gwiltha:
@@ -2032,6 +2064,7 @@ gwinig:
   N: 1.00
 gwir:
   V: 1.00
+  spelling: gwîr
 gwirfin:
   N: 1.00
 gwiril:
@@ -2133,12 +2166,14 @@ hawn:
   N: 1.00
 heb:
   V: 1.00
+  spelling: hêb
 hebia:
   V: 1.00
 hedril:
   N: 1.00
 hel:
   V: 1.00
+  spelling: hêl
 heledh:
   N: 1.00
 heledhren:
@@ -2157,6 +2192,7 @@ hent:
   N: 1.00
 her:
   V: 1.00
+  spelling: hêr
 herdir:
   N: 1.00
 heruin:
@@ -2173,6 +2209,7 @@ hethu:
   Adj: 1.00
 hich:
   V: 1.00
+  spelling: hîch
 hida:
   V: 1.00
   spelling: hída
@@ -2212,6 +2249,7 @@ hogren:
   Adj: 1.00
 hol:
   V: 1.00
+  spelling: hôl
 hollen:
   Adj: 1.00
 hond:
@@ -2390,6 +2428,7 @@ laboth:
 lach:
   N: 0.50
   V: 0.50
+  spelling_V: lâch
 lacha:
   V: 1.00
 laden:
@@ -2486,12 +2525,14 @@ laug:
   Adj: 1.00
 lav:
   V: 1.00
+  spelling: lâv
 lavan:
   N: 1.00
 lavra:
   V: 1.00
 leb:
   V: 1.00
+  spelling: lêb
 lebdas:
   N: 1.00
 lebed:
@@ -2545,6 +2586,7 @@ leweg:
 lhab:
   N: 0.50
   V: 0.50
+  spelling_V: lhâb
 lhach:
   N: 1.00
 lhae:
@@ -2565,8 +2607,10 @@ lheweg:
 lhid:
   N: 0.50
   V: 0.50
+  spelling_V: lhîd
 lhig:
   V: 1.00
+  spelling: lhîg
 lhim:
   Adj: 1.00
 lhinc:
@@ -2590,6 +2634,7 @@ lhoew:
   N: 1.00
 lhog:
   V: 1.00
+  spelling: lhôg
 lhon:
   N: 1.00
   spelling: lhôn
@@ -2667,8 +2712,10 @@ lithui:
   Adj: 1.00
 liv:
   V: 1.00
+  spelling: lîv
 lob:
   V: 1.00
+  spelling: lôb
 lobrob:
   N: 1.00
 loda:
@@ -2685,6 +2732,7 @@ loew:
   N: 1.00
 log:
   V: 1.00
+  spelling: lôg
 logra:
   V: 1.00
 logren:
@@ -2705,6 +2753,7 @@ loph:
   N: 1.00
 lor:
   V: 1.00
+  spelling: lôr
 loran:
   N: 1.00
   spelling: lóran
@@ -2868,6 +2917,7 @@ maul:
   N: 1.00
 mav:
   V: 1.00
+  spelling: mâv
 mavor:
   N: 1.00
 mavras:
@@ -2902,6 +2952,7 @@ meithas:
   N: 1.00
 mel:
   V: 1.00
+  spelling: mêl
 melethel:
   N: 1.00
 melethor:
@@ -2921,6 +2972,7 @@ melui:
 men:
   N: 0.50
   V: 0.50
+  spelling_V: mên
 menel:
   N: 1.00
 mengyl:
@@ -2931,6 +2983,7 @@ ment:
   N: 1.00
 mer:
   V: 1.00
+  spelling: mêr
 meren:
   Adj: 1.00
 merifind:
@@ -2948,6 +3001,7 @@ methed:
 mib:
   N: 0.50
   V: 0.50
+  spelling_V: mîb
 midh:
   N: 1.00
   spelling: mîdh
@@ -3020,6 +3074,7 @@ mivan:
   Adv: 1.00
 mol:
   V: 1.00
+  spelling: môl
 molif:
   N: 1.00
 molnel:
@@ -3068,6 +3123,7 @@ myl:
   spelling: mŷl
 nab:
   V: 1.00
+  spelling: nâb
 nabant:
   Adv: 1.00
 nabas:
@@ -3078,6 +3134,7 @@ nachav:
   V: 1.00
 nadh:
   V: 1.00
+  spelling: nâdh
 nadha:
   N: 1.00
 nadren:
@@ -3300,6 +3357,7 @@ noch:
   N: 1.00
 nod:
   V: 1.00
+  spelling: nôd
 noden:
   Adj: 1.00
 nodui:
@@ -3537,8 +3595,10 @@ pechol:
   N: 1.00
 ped:
   V: 1.00
+  spelling: pêd
 pedh:
   V: 1.00
+  spelling: pêdh
 pedui:
   Adj: 1.00
 pedweg:
@@ -3548,6 +3608,7 @@ pegof:
 pel:
   N: 0.50
   V: 0.50
+  spelling_V: pêl
 peleth:
   N: 1.00
 pell:
@@ -3606,6 +3667,7 @@ pibin:
   N: 1.00
 pid:
   V: 1.00
+  spelling: pîd
 pieg:
   N: 1.00
   spelling: píeg
@@ -3629,6 +3691,7 @@ pind:
 pir:
   N: 0.50
   V: 0.50
+  spelling_V: pîr
 piren:
   Adj: 1.00
 pirin:
@@ -3653,10 +3716,12 @@ plinn:
 pog:
   N: 0.50
   V: 0.50
+  spelling_V: pôg
 pogron:
   N: 1.00
 pol:
   V: 1.00
+  spelling: pôl
 polch:
   N: 1.00
 poll:
@@ -3709,6 +3774,7 @@ rad:
   spelling: râd
 radh:
   V: 1.00
+  spelling: râdh
 rae:
   N: 1.00
 raeb:
@@ -3733,6 +3799,7 @@ raew:
   N: 1.00
 rag:
   V: 1.00
+  spelling: râg
 ragui:
   Adj: 1.00
 rain:
@@ -3761,6 +3828,7 @@ rant:
 raph:
   N: 0.50
   V: 0.50
+  spelling_V: râph
 rasg:
   N: 1.00
 rath:
@@ -3779,8 +3847,10 @@ ravn:
   N: 1.00
 red:
   V: 1.00
+  spelling: rêd
 redh:
   V: 1.00
+  spelling: rêdh
 redhia:
   V: 1.00
 redhin:
@@ -3817,6 +3887,7 @@ rest:
 reth:
   N: 0.50
   V: 0.50
+  spelling_V: rêth
 revia:
   V: 1.00
 rhach:
@@ -3832,6 +3903,7 @@ rhaw:
   N: 0.50
 rhib:
   V: 1.00
+  spelling: rhîb
 rhid:
   N: 1.00
   spelling: rhîd
@@ -3890,6 +3962,7 @@ rif:
   spelling: rîf
 rig:
   V: 1.00
+  spelling: rîg
 rim:
   N: 1.00
 rimp:
@@ -3966,6 +4039,7 @@ rostaur:
   N: 1.00
 rov:
   V: 1.00
+  spelling: rôv
 rovaed:
   Adj: 1.00
 roval:
@@ -4009,6 +4083,7 @@ ryn:
   spelling: rŷn
 sab:
   V: 1.00
+  spelling: sâb
 sabar:
   N: 1.00
 sad:
@@ -4081,10 +4156,12 @@ saur:
   Adj: 1.00
 sav:
   V: 1.00
+  spelling: sâv
 saw:
   N: 1.00
 sedh:
   V: 1.00
+  spelling: sêdh
 seidia:
   V: 1.00
 sein:
@@ -4157,6 +4234,7 @@ sommor:
   N: 1.00
 sov:
   V: 1.00
+  spelling: sôv
 suf:
   N: 1.00
   spelling: sûf
@@ -4177,6 +4255,7 @@ sunt:
   N: 1.00
 tab:
   V: 1.00
+  spelling: tâb
 tachl:
   N: 1.00
 tachol:
@@ -4265,6 +4344,7 @@ thinn:
   Adj: 1.00
 tho:
   V: 1.00
+  spelling: thô
 thol:
   N: 0.50
   V: 0.50

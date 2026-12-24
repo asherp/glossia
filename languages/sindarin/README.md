@@ -18,7 +18,7 @@ python3 -I languages/sindarin/generate.py path/to/eldamo-data.xml
 | Content lemmas (N, V, Adj, Adv), attested + Neo-Sindarin, ASCII-folded | 2,452 |
 | Mutation-safe after soft and nasal mutation | 2,279 |
 | Payload (`payload.yaml`) | 2,048 (980 attested, 1,068 Neo-Sindarin) |
-| Content cover words (`cover.yaml`) | 221, plus 33 hand-picked function words |
+| Content cover words (`cover.yaml`) | 190, plus 33 hand-picked function words |
 
 Attested Sindarin alone has about 1,100 usable lemmas, so Neo-Sindarin
 reconstructions are needed for an 11-bit list with room left for cover words.
@@ -32,6 +32,23 @@ reconstructions are needed for an 11-bit list with room left for cover words.
 | `cover.yaml`   | Function words and leftover content words, disjoint from the payload |
 | `grammar.yaml` | Montague grammar with `body`, `prose`, `bip39` and `payload_only` dialects |
 | `generate.py`  | Regenerates the three data files from Eldamo |
+
+## Grammar
+
+Sindarin has no present-tense "to be", so the grammar never emits a copula: a
+predicate adjective stands beside its subject (`NP Adj Dot`, *i galadh brand*,
+"the tree is lofty"). Cover verbs are A-stems only (*hora-* "await", *tana-*
+"show"), because an A-stem's bare form is also its 3rd-person present; an
+I-stem shown bare (*uil-* "rain") is no finite form and often spells a noun
+(*uil* "seaweed"). Glossia fills a cover slot with the shortest word
+available, so `generate.py` also keeps a short `COVER_SKIP` list of
+three-letter words that would otherwise repeat in nearly every sentence.
+Payload verbs show their 3rd-person present too: A-stems and longer I-stems
+already read as it, and a one-syllable I-stem lengthens its vowel (*car-*
+shows as *câr* "does", *ped-* as *pêd* "says"). That form is the entry's
+`spelling:`, or `spelling_V:` for a key that is also a noun or adjective
+(*bar*), so the long vowel appears only in a verb slot. The keys are
+unchanged, and the circumflex folds away on decode like any other accent.
 
 ## Accents
 
