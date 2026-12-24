@@ -695,11 +695,10 @@ body[data-hl="on"] .preview[data-style="terminal"]    .pv-prose .pw { font-weigh
 </div>
 
 <script type="module">
-import { init, sealMessage, renderArtifact, decodeMessage, skimArtifact, encodeSeedPhrase, decodeSeedPhrase, detectLang, payloadForm } from './glossia-msg.js';
+import { init, sealMessage, renderArtifact, decodeMessage, skimArtifact, encodeSeedPhrase, decodeSeedPhrase, detectLang, payloadForm, drawPassphrase } from './glossia-msg.js';
 import { generateIdentity, identityFromNsec, identityFromNwrite, buildEvent, publishEvent, fetchBoard,
          seedPayloadHex, parseSeedPayloadHex, DEFAULT_RELAYS,
          deriveIdentity, resolveContentKey, isNread, nreadFromKey } from './glossia-nostr.js';
-import { random_words } from './glossia.js';
 
 const $ = (id) => document.getElementById(id);
 let ready = false;
@@ -1289,12 +1288,20 @@ function syncTapZones() {
 // ── board passphrase (set / update via a dialog) ──────────────────────
 // The passphrase field lives in a dialog opened by the "Set / Update passphrase"
 // button; the key is derived (and links refreshed) only when the user commits.
+// 🎲 asks drawPassphrase (glossia-msg.js) for GEN_PASS_BITS of CSPRNG entropy
+// from the Latin list (15 bits/word → 9 words, 135 bits). The previous
+// generator called random_words() seeded from Date.now(), which is guessable.
+const GEN_PASS_BITS = 128;
+let lastGenerated = null;   // { phrase, bits } of the last 🎲 draw, whose strength is exact
 function genPassphrase() {
-  try { const w = JSON.parse(random_words(9, 'latin', 'default', BigInt(Date.now()))); return Array.isArray(w) ? w.join(' ') : ''; }
+  try { lastGenerated = drawPassphrase(GEN_PASS_BITS, 'latin', 'default'); return lastGenerated.phrase; }
   catch { return ''; }
 }
+// A generated passphrase reports its exact entropy. Anything typed is estimated:
+// 13 bits/word assumes a multi-word phrase from an unknown list of ~8k words.
 function estimateBits(p) {
   p = p.trim(); if (!p) return 0;
+  if (lastGenerated && p === lastGenerated.phrase) return lastGenerated.bits;
   const words = p.split(/\s+/);
   if (words.length >= 3) return Math.round(words.length * 13);
   let cs = 0;
