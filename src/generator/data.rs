@@ -989,6 +989,62 @@ pub fn load_cover_word_pos_tags_for_wordlist(language: &str, wordlist: &str) -> 
     result
 }
 
+/// Number of words a draw needs to carry at least `bits` bits of entropy from a
+/// list of `list_len` distinct words: `ceil(bits / log2(list_len))`.
+///
+/// Integer arithmetic for power-of-two lists (every shipped payload list), so
+/// 64 bits from 2^17 words is exactly 4, never 3.9999 rounded the wrong way.
+pub fn words_for_bits(bits: u32, list_len: usize) -> Result<usize, String> {
+    if bits == 0 {
+        return Err("bits must be at least 1".to_string());
+    }
+    if list_len < 2 {
+        return Err(format!("a wordlist of {} word(s) carries no entropy", list_len));
+    }
+    if list_len.is_power_of_two() {
+        let bpw = list_len.trailing_zeros() as usize;
+        return Ok((bits as usize + bpw - 1) / bpw);
+    }
+    let bpw = (list_len as f64).log2();
+    let mut count = (bits as f64 / bpw).ceil() as usize;
+    // Guard the float ceil: never hand back fewer bits than asked for.
+    while (count as f64) * bpw < bits as f64 {
+        count += 1;
+    }
+    Ok(count)
+}
+
+/// Bits of entropy in `count` words drawn uniformly from `list_len` words.
+pub fn entropy_bits(count: usize, list_len: usize) -> f64 {
+    if list_len < 2 {
+        return 0.0;
+    }
+    count as f64 * (list_len as f64).log2()
+}
+
+/// Draw `count` words uniformly, with replacement, from `words`.
+///
+/// The `CryptoRng` bound is the point: this is the draw for secrets (passwords,
+/// worker names, keys), so it refuses a seeded PRNG at compile time. Duplicates
+/// in `words` are removed first so the entropy count stays honest.
+pub fn draw_secure_words<R: Rng + rand::CryptoRng>(rng: &mut R, words: &[String], count: usize) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let distinct: Vec<&String> = words.iter().filter(|w| seen.insert(w.as_str())).collect();
+    if distinct.is_empty() {
+        return Vec::new();
+    }
+    // gen_range samples without modulo bias, so any list length is uniform.
+    (0..count).map(|_| distinct[rng.gen_range(0..distinct.len())].clone()).collect()
+}
+
+/// Draw enough words from `words` to carry at least `bits` bits. Returns the
+/// words and the entropy they actually carry (at least `bits`).
+pub fn draw_secure_words_for_bits<R: Rng + rand::CryptoRng>(rng: &mut R, words: &[String], bits: u32) -> Result<(Vec<String>, f64), String> {
+    let distinct = words.iter().collect::<HashSet<_>>().len();
+    let count = words_for_bits(bits, distinct)?;
+    Ok((draw_secure_words(rng, words, count), entropy_bits(count, distinct)))
+}
+
 /// Randomly select N words from the BIP39 wordlist.
 pub fn select_random_words<R: Rng>(rng: &mut R, count: usize, language: &str) -> Result<Vec<String>, String> {
     let all_words = load_payload_words(language)?;
@@ -1596,6 +1652,55 @@ pub fn detect_dialect_best(input_words: &[String]) -> Option<DialectMatch> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn words_for_bits_power_of_two_lists() {
+        // 2^17-word lists (english ngram/lemmas): 64 bits is exactly 4 words.
+        assert_eq!(words_for_bits(64, 1 << 17), Ok(4));
+        assert_eq!(words_for_bits(68, 1 << 17), Ok(4));
+        assert_eq!(words_for_bits(69, 1 << 17), Ok(5));
+        // BIP39: 11 bits a word.
+        assert_eq!(words_for_bits(64, 2048), Ok(6));
+        assert_eq!(words_for_bits(128, 2048), Ok(12));
+        assert_eq!(words_for_bits(1, 2048), Ok(1));
+    }
+
+    #[test]
+    fn words_for_bits_never_undershoots() {
+        for len in [3usize, 5, 1000, 1626, 7776, 100_000] {
+            for bits in 1..=256u32 {
+                let n = words_for_bits(bits, len).unwrap();
+                assert!(entropy_bits(n, len) >= bits as f64, "len={} bits={}", len, bits);
+                assert!(entropy_bits(n - 1, len) < bits as f64, "len={} bits={} not minimal", len, bits);
+            }
+        }
+    }
+
+    #[test]
+    fn words_for_bits_rejects_degenerate_input() {
+        assert!(words_for_bits(0, 2048).is_err());
+        assert!(words_for_bits(64, 1).is_err());
+        assert!(words_for_bits(64, 0).is_err());
+    }
+
+    #[test]
+    fn secure_draw_sizes_by_bits_and_stays_in_list() {
+        let words = load_payload_words("english").unwrap();
+        let set: HashSet<&String> = words.iter().collect();
+        let (drawn, bits) = draw_secure_words_for_bits(&mut rand::rngs::OsRng, &words, 64).unwrap();
+        assert_eq!(drawn.len(), 6);
+        assert_eq!(bits, 66.0);
+        assert!(drawn.iter().all(|w| set.contains(w)));
+    }
+
+    #[test]
+    fn secure_draw_dedupes_before_counting() {
+        let words: Vec<String> = ["a", "b", "a", "b"].iter().map(|s| s.to_string()).collect();
+        // Two distinct words = 1 bit each, so 3 bits needs 3 words.
+        let (drawn, bits) = draw_secure_words_for_bits(&mut rand::rngs::OsRng, &words, 3).unwrap();
+        assert_eq!(drawn.len(), 3);
+        assert_eq!(bits, 3.0);
+    }
     use super::*;
     use std::collections::HashSet;
     use crate::types::Pos;

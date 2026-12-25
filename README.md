@@ -41,9 +41,9 @@ archive matching your platform from the
 | Windows x86_64 | `x86_64-pc-windows-msvc.zip` |
 
 ```bash
-# Linux x86_64 — substitute the release you want for v0.7.0
-name=glossia-v0.7.0-x86_64-unknown-linux-gnu
-base=https://github.com/asherp/glossia/releases/download/v0.7.0
+# Linux x86_64 — substitute the release you want for v0.8.0
+name=glossia-v0.8.0-x86_64-unknown-linux-gnu
+base=https://github.com/asherp/glossia/releases/download/v0.8.0
 curl -LO "$base/$name.tar.gz" -LO "$base/$name.tar.gz.sha256"
 sha256sum -c "$name.tar.gz.sha256"
 tar xzf "$name.tar.gz"
@@ -263,6 +263,7 @@ glossia --random 12 --verbose --seed 0
 #### Command-Line Options
 
 - `--random <N>`: Generate sentences from N random BIP39 words
+- `--random-bits <BITS>`: Securely draw enough payload words to carry at least BITS bits (for example `--random-bits 64 --wordlist ngram` gives 4 words, 68 bits)
 - `--dialect <dialect>`: Dialect to use: `body` (default) or `subject`. Can include language: `latin-body`, `english-subject`, `cs-nip04`.
   - `body`: Longer sentences, no prefixes. Best for email body text and prose.
   - `subject`: Short sentences, may include prefixes (Re:, Fwd:, etc.). Best for email subject lines where brevity is critical.
