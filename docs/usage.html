@@ -178,16 +178,35 @@
                     <main>
                         <h1 id="usage"><a class="header" href="#usage">Usage</a></h1>
 <h2 id="input-modes"><a class="header" href="#input-modes">Input Modes</a></h2>
-<p>Glossia accepts payload words in three ways:</p>
+<p>Glossia accepts payload words in four ways:</p>
 <div class="table-wrapper"><table><thead><tr><th>Mode</th><th>Flag</th><th>Description</th></tr></thead><tbody>
 <tr><td>Direct words</td><td><code>glossia word1 word2 ...</code></td><td>Provide BIP39 words as positional arguments</td></tr>
 <tr><td>Random</td><td><code>--random &lt;N&gt;</code></td><td>Generate N random BIP39 words</td></tr>
+<tr><td>Secure draw</td><td><code>--random-bits &lt;BITS&gt;</code></td><td>Draw enough words to carry at least BITS bits of secure randomness</td></tr>
 <tr><td>ASCII encoding</td><td><code>--from-ascii &lt;text&gt;</code></td><td>Encode arbitrary text to wordlist words</td></tr>
 </tbody></table>
 </div>
 <p>For <code>--from-ascii</code>, use <code>-</code> to read from stdin:</p>
 <pre><code class="language-bash">echo "my secret" | glossia --from-ascii -
 </code></pre>
+<h3 id="drawing-a-secret-by-bits"><a class="header" href="#drawing-a-secret-by-bits">Drawing a secret by bits</a></h3>
+<p><code>--random-bits &lt;BITS&gt;</code> asks for an amount of entropy rather than a word count.
+Glossia works out how many words that takes from the chosen wordlist
+(<code>ceil(BITS / log2(list size))</code>), draws them from the operating system's secure
+randomness, and reports the count and the entropy actually carried on stderr:</p>
+<pre><code class="language-bash">$ glossia --random-bits 64 --wordlist ngram --dialect payload_only
+Drew 4 words from english/ngram (131072 words): 68.0 bits of entropy
+satisfactory mayday unsubtly coxswain
+</code></pre>
+<p>The same 64 bits take 6 words from BIP39 (2048 words, 66 bits) but only 4 from
+the 131,072-word <code>ngram</code> or <code>lemmas</code> lists, which suits short secrets such as an
+unguessable mining worker name. Drop <code>--dialect payload_only</code> to get the words
+embedded in prose instead.</p>
+<p><code>--random-bits</code> refuses <code>--seed</code>: a seeded draw is reproducible, so it is not
+secret. Plain <code>--random &lt;N&gt;</code> without <code>--seed</code> also draws from secure randomness
+now, so it carries its full <code>N × log2(list size)</code> bits instead of being capped
+by a 64-bit seed. With <code>--seed</code> it stays reproducible, and the documented
+<code>--random N --seed S</code> examples print exactly what they did before.</p>
 <h2 id="decoding"><a class="header" href="#decoding">Decoding</a></h2>
 <p>Use <code>--decode</code> to convert payload words back to bytes (inverse of <code>--from-ascii</code>):</p>
 <pre><code class="language-bash">glossia --decode word1 word2 word3
@@ -319,6 +338,7 @@ to declare your own, and why the meter is built rather than filtered for.</p>
 
 Options:
   --random &lt;N&gt;              Generate N random payload words
+  --random-bits &lt;BITS&gt;      Securely draw enough words for at least BITS bits
   --from-ascii &lt;text&gt;       Encode ASCII text (use '-' for stdin)
   --decode                  Decode words back to bytes
   --dialect &lt;dialect&gt;       body (default), subject, or payload_only

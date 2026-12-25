@@ -211,9 +211,9 @@ archive matching your platform from the
 <tr><td>Windows x86_64</td><td><code>x86_64-pc-windows-msvc.zip</code></td></tr>
 </tbody></table>
 </div>
-<pre><code class="language-bash"># Linux x86_64 — substitute the release you want for v0.7.0
-name=glossia-v0.7.0-x86_64-unknown-linux-gnu
-base=https://github.com/asherp/glossia/releases/download/v0.7.0
+<pre><code class="language-bash"># Linux x86_64 — substitute the release you want for v0.8.0
+name=glossia-v0.8.0-x86_64-unknown-linux-gnu
+base=https://github.com/asherp/glossia/releases/download/v0.8.0
 curl -LO "$base/$name.tar.gz" -LO "$base/$name.tar.gz.sha256"
 sha256sum -c "$name.tar.gz.sha256"
 tar xzf "$name.tar.gz"
@@ -363,6 +363,7 @@ glossia --random 12 --verbose --seed 0
 <h4 id="command-line-options"><a class="header" href="#command-line-options">Command-Line Options</a></h4>
 <ul>
 <li><code>--random &lt;N&gt;</code>: Generate sentences from N random BIP39 words</li>
+<li><code>--random-bits &lt;BITS&gt;</code>: Securely draw enough payload words to carry at least BITS bits (for example <code>--random-bits 64 --wordlist ngram</code> gives 4 words, 68 bits)</li>
 <li><code>--dialect &lt;dialect&gt;</code>: Dialect to use: <code>body</code> (default) or <code>subject</code>. Can include language: <code>latin-body</code>, <code>english-subject</code>, <code>cs-nip04</code>.
 <ul>
 <li><code>body</code>: Longer sentences, no prefixes. Best for email body text and prose.</li>
@@ -508,9 +509,9 @@ platform from the
 <tr><td>Windows x86_64</td><td><code>x86_64-pc-windows-msvc.zip</code></td></tr>
 </tbody></table>
 </div>
-<pre><code class="language-bash"># Substitute the release you want for v0.7.0
-name=glossia-v0.7.0-x86_64-unknown-linux-gnu
-base=https://github.com/asherp/glossia/releases/download/v0.7.0
+<pre><code class="language-bash"># Substitute the release you want for v0.8.0
+name=glossia-v0.8.0-x86_64-unknown-linux-gnu
+base=https://github.com/asherp/glossia/releases/download/v0.8.0
 curl -LO "$base/$name.tar.gz" -LO "$base/$name.tar.gz.sha256"
 sha256sum -c "$name.tar.gz.sha256"
 tar xzf "$name.tar.gz"
@@ -627,16 +628,35 @@ Cricket see the gloom to army. The rid purpose already board the rid mosquito.
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="usage-1"><a class="header" href="#usage-1">Usage</a></h1>
 <h2 id="input-modes"><a class="header" href="#input-modes">Input Modes</a></h2>
-<p>Glossia accepts payload words in three ways:</p>
+<p>Glossia accepts payload words in four ways:</p>
 <div class="table-wrapper"><table><thead><tr><th>Mode</th><th>Flag</th><th>Description</th></tr></thead><tbody>
 <tr><td>Direct words</td><td><code>glossia word1 word2 ...</code></td><td>Provide BIP39 words as positional arguments</td></tr>
 <tr><td>Random</td><td><code>--random &lt;N&gt;</code></td><td>Generate N random BIP39 words</td></tr>
+<tr><td>Secure draw</td><td><code>--random-bits &lt;BITS&gt;</code></td><td>Draw enough words to carry at least BITS bits of secure randomness</td></tr>
 <tr><td>ASCII encoding</td><td><code>--from-ascii &lt;text&gt;</code></td><td>Encode arbitrary text to wordlist words</td></tr>
 </tbody></table>
 </div>
 <p>For <code>--from-ascii</code>, use <code>-</code> to read from stdin:</p>
 <pre><code class="language-bash">echo "my secret" | glossia --from-ascii -
 </code></pre>
+<h3 id="drawing-a-secret-by-bits"><a class="header" href="#drawing-a-secret-by-bits">Drawing a secret by bits</a></h3>
+<p><code>--random-bits &lt;BITS&gt;</code> asks for an amount of entropy rather than a word count.
+Glossia works out how many words that takes from the chosen wordlist
+(<code>ceil(BITS / log2(list size))</code>), draws them from the operating system's secure
+randomness, and reports the count and the entropy actually carried on stderr:</p>
+<pre><code class="language-bash">$ glossia --random-bits 64 --wordlist ngram --dialect payload_only
+Drew 4 words from english/ngram (131072 words): 68.0 bits of entropy
+satisfactory mayday unsubtly coxswain
+</code></pre>
+<p>The same 64 bits take 6 words from BIP39 (2048 words, 66 bits) but only 4 from
+the 131,072-word <code>ngram</code> or <code>lemmas</code> lists, which suits short secrets such as an
+unguessable mining worker name. Drop <code>--dialect payload_only</code> to get the words
+embedded in prose instead.</p>
+<p><code>--random-bits</code> refuses <code>--seed</code>: a seeded draw is reproducible, so it is not
+secret. Plain <code>--random &lt;N&gt;</code> without <code>--seed</code> also draws from secure randomness
+now, so it carries its full <code>N × log2(list size)</code> bits instead of being capped
+by a 64-bit seed. With <code>--seed</code> it stays reproducible, and the documented
+<code>--random N --seed S</code> examples print exactly what they did before.</p>
 <h2 id="decoding"><a class="header" href="#decoding">Decoding</a></h2>
 <p>Use <code>--decode</code> to convert payload words back to bytes (inverse of <code>--from-ascii</code>):</p>
 <pre><code class="language-bash">glossia --decode word1 word2 word3
@@ -768,6 +788,7 @@ to declare your own, and why the meter is built rather than filtered for.</p>
 
 Options:
   --random &lt;N&gt;              Generate N random payload words
+  --random-bits &lt;BITS&gt;      Securely draw enough words for at least BITS bits
   --from-ascii &lt;text&gt;       Encode ASCII text (use '-' for stdin)
   --decode                  Decode words back to bytes
   --dialect &lt;dialect&gt;       body (default), subject, or payload_only
@@ -3258,11 +3279,43 @@ binary, which previously broke <code>cargo test --release</code> for downstream 
 WASM web app to GitHub Pages.</p>
 <h2 id="workflows"><a class="header" href="#workflows">Workflows</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Workflow</th><th>File</th><th>Trigger</th><th>Purpose</th></tr></thead><tbody>
-<tr><td>CI</td><td><code>.github/workflows/ci.yml</code></td><td>every PR, push to <code>master</code></td><td><code>cargo build</code> + <code>cargo test</code></td></tr>
+<tr><td>CI</td><td><code>.github/workflows/ci.yml</code></td><td>every PR, push to <code>dev</code> or <code>master</code></td><td><code>cargo build</code> + <code>cargo test</code></td></tr>
 <tr><td>Deploy Web App</td><td><code>.github/workflows/deploy-web.yml</code></td><td>push to <code>master</code> (web/src/Cargo/languages paths) + manual</td><td>Build WASM, deploy production site</td></tr>
 <tr><td>PR Preview</td><td><code>.github/workflows/pr-preview.yml</code></td><td>PR opened/updated/reopened/closed</td><td>Build WASM, deploy a per-PR preview</td></tr>
+<tr><td>Publish</td><td><code>.github/workflows/publish.yml</code></td><td>push to <code>master</code>, <code>v*</code> tag, manual</td><td>Release a new version: crates, tag, release page, binaries</td></tr>
 </tbody></table>
 </div>
+<h2 id="branches-and-releases"><a class="header" href="#branches-and-releases">Branches and releases</a></h2>
+<p>Day-to-day pull requests target <strong><code>dev</code></strong>, the default branch. <strong><code>master</code></strong>
+holds released code: it only moves when a release is merged, so the
+production site, which deploys from <code>master</code>, always matches the latest
+release.</p>
+<p>A release needs no computer: two merges, both doable from the GitHub app.</p>
+<ol>
+<li>Merge a <em>Release prep for vX.Y.Z</em> pull request into <code>dev</code>. It bumps
+<code>version</code> in the root <code>Cargo.toml</code> and in <code>glossia-cli/Cargo.toml</code> (and the
+CLI's pin on <code>glossia</code>), <code>Cargo.lock</code>, and the <code>vX.Y.Z</code> install links in
+<code>README.md</code> and <code>installation.md</code>.</li>
+<li>Open a pull request from <code>dev</code> into <code>master</code> and merge it with <strong>Create a
+merge commit</strong>. A squash or rebase gives <code>master</code> commits that <code>dev</code> does
+not have, and every later release PR would drag that drift along.</li>
+</ol>
+<p>The push to <code>master</code> starts <strong>Publish</strong>. Its first job reads the crate
+version: if the <code>vX.Y.Z</code> tag does not exist yet, the run tests the commit,
+publishes <code>glossia</code> then <code>glossia-cli</code>, creates the tag, writes the release
+page from the merged PR titles, and attaches prebuilt binaries. If the tag
+already exists, the push was not a release and the run ends there.</p>
+<p>The tag is created at the end rather than being the trigger, because a tag
+made with a workflow's own <code>GITHUB_TOKEN</code> does not start other workflows.
+Pushing a tag by hand still works and takes the same path. Every step is safe
+to repeat (a version already on crates.io is skipped, an existing tag or page
+is kept), so a failed release is fixed by <strong>Re-run failed jobs</strong> in the
+Actions tab.</p>
+<p>crates.io authentication uses the <code>CARGO_REGISTRY_TOKEN</code> repository secret.
+If it has expired, the publish step fails with a 403: replace the secret and
+re-run. Moving to <a href="https://crates.io/docs/trusted-publishing">Trusted Publishing</a>
+later would remove the stored token; the steps are in the header of
+<code>publish.yml</code>.</p>
 <h2 id="github-pages-source"><a class="header" href="#github-pages-source">GitHub Pages source</a></h2>
 <p>Both the production deploy and PR previews publish to the <strong><code>gh-pages</code>
 branch</strong> (production at the root, previews under <code>pr-preview/pr-&lt;N&gt;/</code>). Pages

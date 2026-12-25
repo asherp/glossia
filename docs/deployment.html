@@ -181,11 +181,43 @@
 WASM web app to GitHub Pages.</p>
 <h2 id="workflows"><a class="header" href="#workflows">Workflows</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Workflow</th><th>File</th><th>Trigger</th><th>Purpose</th></tr></thead><tbody>
-<tr><td>CI</td><td><code>.github/workflows/ci.yml</code></td><td>every PR, push to <code>master</code></td><td><code>cargo build</code> + <code>cargo test</code></td></tr>
+<tr><td>CI</td><td><code>.github/workflows/ci.yml</code></td><td>every PR, push to <code>dev</code> or <code>master</code></td><td><code>cargo build</code> + <code>cargo test</code></td></tr>
 <tr><td>Deploy Web App</td><td><code>.github/workflows/deploy-web.yml</code></td><td>push to <code>master</code> (web/src/Cargo/languages paths) + manual</td><td>Build WASM, deploy production site</td></tr>
 <tr><td>PR Preview</td><td><code>.github/workflows/pr-preview.yml</code></td><td>PR opened/updated/reopened/closed</td><td>Build WASM, deploy a per-PR preview</td></tr>
+<tr><td>Publish</td><td><code>.github/workflows/publish.yml</code></td><td>push to <code>master</code>, <code>v*</code> tag, manual</td><td>Release a new version: crates, tag, release page, binaries</td></tr>
 </tbody></table>
 </div>
+<h2 id="branches-and-releases"><a class="header" href="#branches-and-releases">Branches and releases</a></h2>
+<p>Day-to-day pull requests target <strong><code>dev</code></strong>, the default branch. <strong><code>master</code></strong>
+holds released code: it only moves when a release is merged, so the
+production site, which deploys from <code>master</code>, always matches the latest
+release.</p>
+<p>A release needs no computer: two merges, both doable from the GitHub app.</p>
+<ol>
+<li>Merge a <em>Release prep for vX.Y.Z</em> pull request into <code>dev</code>. It bumps
+<code>version</code> in the root <code>Cargo.toml</code> and in <code>glossia-cli/Cargo.toml</code> (and the
+CLI's pin on <code>glossia</code>), <code>Cargo.lock</code>, and the <code>vX.Y.Z</code> install links in
+<code>README.md</code> and <code>installation.md</code>.</li>
+<li>Open a pull request from <code>dev</code> into <code>master</code> and merge it with <strong>Create a
+merge commit</strong>. A squash or rebase gives <code>master</code> commits that <code>dev</code> does
+not have, and every later release PR would drag that drift along.</li>
+</ol>
+<p>The push to <code>master</code> starts <strong>Publish</strong>. Its first job reads the crate
+version: if the <code>vX.Y.Z</code> tag does not exist yet, the run tests the commit,
+publishes <code>glossia</code> then <code>glossia-cli</code>, creates the tag, writes the release
+page from the merged PR titles, and attaches prebuilt binaries. If the tag
+already exists, the push was not a release and the run ends there.</p>
+<p>The tag is created at the end rather than being the trigger, because a tag
+made with a workflow's own <code>GITHUB_TOKEN</code> does not start other workflows.
+Pushing a tag by hand still works and takes the same path. Every step is safe
+to repeat (a version already on crates.io is skipped, an existing tag or page
+is kept), so a failed release is fixed by <strong>Re-run failed jobs</strong> in the
+Actions tab.</p>
+<p>crates.io authentication uses the <code>CARGO_REGISTRY_TOKEN</code> repository secret.
+If it has expired, the publish step fails with a 403: replace the secret and
+re-run. Moving to <a href="https://crates.io/docs/trusted-publishing">Trusted Publishing</a>
+later would remove the stored token; the steps are in the header of
+<code>publish.yml</code>.</p>
 <h2 id="github-pages-source"><a class="header" href="#github-pages-source">GitHub Pages source</a></h2>
 <p>Both the production deploy and PR previews publish to the <strong><code>gh-pages</code>
 branch</strong> (production at the root, previews under <code>pr-preview/pr-&lt;N&gt;/</code>). Pages
