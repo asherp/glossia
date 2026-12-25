@@ -63,7 +63,7 @@ pub use generator::{
     load_payload_words, load_payload_words_for_wordlist,
     load_cover_words_by_pos, load_cover_words_by_pos_for_wordlist,
     build_pos_mapping, build_pos_mapping_for_wordlist,
-    tag_word, select_random_words, wordlist_filenames, default_wordlist,
+    tag_word, select_random_words, words_for_bits, entropy_bits, draw_secure_words, draw_secure_words_for_bits, wordlist_filenames, default_wordlist,
     load_payload_tree, load_cover_tree, load_cover_word_pos_tags,
     get_embedded_yaml, has_embedded_files, get_available_languages,
     get_available_wordlists,

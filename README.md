@@ -263,6 +263,7 @@ glossia --random 12 --verbose --seed 0
 #### Command-Line Options
 
 - `--random <N>`: Generate sentences from N random BIP39 words
+- `--random-bits <BITS>`: Securely draw enough payload words to carry at least BITS bits (for example `--random-bits 64 --wordlist ngram` gives 4 words, 68 bits)
 - `--dialect <dialect>`: Dialect to use: `body` (default) or `subject`. Can include language: `latin-body`, `english-subject`, `cs-nip04`.
   - `body`: Longer sentences, no prefixes. Best for email body text and prose.
   - `subject`: Short sentences, may include prefixes (Re:, Fwd:, etc.). Best for email subject lines where brevity is critical.
